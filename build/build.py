@@ -1,0 +1,990 @@
+# -*- coding: utf-8 -*-
+"""
+Static site generator for the Jai Bharath website.
+Run:  python3 build/build.py      (from the website folder)
+Output: one index.html per page, linked with relative paths so it works
+        from a local web server or straight from the file system.
+"""
+import json, os, re, html, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from courses import COURSES, BY
+
+import time
+VER = int(time.time())
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+PAGES = []
+
+# ------------------------------------------------------------------ icons
+I = {
+ "arrow": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+ "mail": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>',
+ "pin": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+ "wa": '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zM20.5 3.5A11.8 11.8 0 0 0 1.9 17.7L.2 24l6.4-1.7A11.8 11.8 0 0 0 20.5 3.5z"/></svg>',
+ "info": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+ "check": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+ "x": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+ "search": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+ "cpu": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>',
+ "shield": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+ "chart": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg>',
+ "gear": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ "users": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+ "heart": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+ "robot": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01M2 13v3M22 13v3"/><circle cx="12" cy="3" r="1"/></svg>',
+ "rocket": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg>',
+ "badge": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>',
+ "route": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>',
+ "book": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5V22h16"/></svg>',
+ "spark": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+ "building": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>',
+ "bus": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="15" rx="3"/><path d="M3 11h18M7 21v-3M17 21v-3M7 15h.01M17 15h.01"/></svg>',
+ "image": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+ "card": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+ "doc": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>',
+ "ig": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',
+ "in": '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3V9h3.4v1.6c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5zM5.3 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zM7.1 20.5H3.6V9h3.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/></svg>',
+ "fb": '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>',
+ "yt": '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6z"/></svg>',
+ "xx": '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.8 2.3h7l4.8 6.4zm-1.2 17.9h1.9L7 4.2H5z"/></svg>',
+}
+
+def esc(s): return html.escape(s, quote=True)
+
+# ------------------------------------------------------------------ contact data
+ADMIT_TEL = "+91 95621 18591"; ADMIT_TEL_L = "+919562118591"
+PHONE = "+91 99471 18591"; PHONE_L = "+919947118591"
+LAND = "0484 265 5001"; LAND_L = "04842655001"
+EMAIL = "admission@jaibharathengg.com"
+WA = "+91 75599 99197"; WA_L = "https://wa.me/917559999197"
+ADDRESS = "JB Campus, Arackappady, Vengola P.O., Perumbavoor, Ernakulam, Kerala 683556"
+MAPS = "https://www.google.com/maps/search/?api=1&query=Jai+Bharath+College+Arackappady+Vengola+Perumbavoor"
+
+# ------------------------------------------------------------------ nav
+NAV = [
+ ("Home", "/", None),
+ ("About", None, [("About Us", "/about"), ("Leadership Messages", "/about/messages"), ("Approvals and Disclosures", "/accreditations"), ("IQAC", "/iqac")]),
+ ("Institutions", None, [("College of Management and Engineering Technology", "/institutions/engineering"), ("Arts and Science College", "/institutions/arts-and-science"),
+   ("School of Management Studies", "/institutions/management-studies"), ("School of Social Work", "/institutions/social-work"),
+   ("Polytechnic College", "/institutions/polytechnic"), ("Institute of Medical Sciences", "/institutions/para-medicals")]),
+ ("Admission", None, [("How to Apply", "/admissions"), ("Scholarships", "/scholarships"), ("Pay Fees", "/pay-fees"), ("Admission FAQ", "/faq")]),
+ ("Academics", None, [("All Courses", "/courses"), ("Undergraduate", "/courses?level=Undergraduate"), ("Postgraduate", "/courses?level=Postgraduate"),
+   ("B.Tech", "/courses?level=B.Tech"), ("Polytechnic", "/courses?level=Polytechnic+Diploma"), ("Health Diploma", "/courses?level=Health+Diploma")]),
+ ("Community", "/community", None),
+ ("Student Welfare", "/student-welfare", None),
+ ("Campus", None, [("Facilities", "/facilities"), ("Hostel and Transport", "/hostel-transport"), ("Campus Life", "/campus-life"), ("Gallery", "/gallery"), ("News and Events", "/news")]),
+ ("Placements", "/placements", None),
+ ("Contact", "/contact", None),
+]
+CARET = '<svg class="caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 4.5 3 3 3-3"/></svg>'
+
+def nav_html(active):
+    out = []
+    for label, href, sub in NAV:
+        if sub:
+            on = any(active == h.split("?")[0] or active.startswith(h.split("?")[0] + "/") for _, h in sub if h != "/")
+            items = "".join(f'<a href="{h}">{t}</a>' for t, h in sub)
+            out.append(f'<li class="{"active" if on else ""}"><button type="button" aria-haspopup="true">{label}{CARET}</button><div class="drop">{items}</div></li>')
+        else:
+            on = active == href or (href != "/" and active.startswith(href))
+            out.append(f'<li class="{"active" if on else ""}"><a href="{href}">{label}</a></li>')
+    return "".join(out)
+
+# ------------------------------------------------------------------ shared blocks
+COURSE_OPTIONS = "".join(f"<option>{esc(c['name'])}</option>" for c in COURSES)
+
+def enquiry_form(btn="Request a Call Back", course_label="Course interested", compact=False):
+    return f'''<form novalidate class="form" data-enquiry="Thank you. Our admissions team will call you.">
+  <div class="row2"><div class="field"><label>Name</label><input name="name" required placeholder="Your name" autocomplete="name"></div>
+  <div class="field"><label>Mobile number</label><input name="mobile" type="tel" required pattern="[0-9+ ]{{10,15}}" placeholder="10-digit mobile" autocomplete="tel"></div></div>
+  <div class="row2"><div class="field"><label>{course_label}</label><select name="course" required><option value="">Select a course</option>{COURSE_OPTIONS}</select></div>
+  <div class="field"><label>Place</label><input name="place" placeholder="Your town"></div></div>
+  <div class="field"><label>Message</label><textarea name="message" placeholder="Anything you'd like to ask?"{' style="min-height:70px"' if compact else ''}></textarea></div>
+  <button class="btn btn-primary" type="submit">{btn} {I["arrow"]}</button>
+</form>'''
+
+def closing(title="Your future starts here.", buttons=None, sub=None):
+    buttons = buttons or [("Apply Now", "/apply", "primary"), ("Request a Call Back", "#enquiry", "light"), ("WhatsApp Us", WA_L, "light")]
+    b = ""
+    for t, h, k in buttons:
+        extra = ' data-open="enquiry-modal"' if h == "#enquiry" else (' target="_blank" rel="noopener"' if h.startswith("http") else "")
+        b += f'<a class="btn btn-{k}" href="{h}"{extra}>{t} {I["arrow"] if k == "primary" else ""}</a>'
+    return f'''<section class="sec-sm"><div class="wrap"><div class="cta-band tech-bg reveal"><span class="glow2"></span>
+<span class="eyebrow">Admissions Open 2026–27</span><h2 style="margin-top:.8rem">{title}</h2>{f"<p>{sub}</p>" if sub else ""}<div class="btn-row">{b}</div></div></div></section>'''
+
+ENQUIRY_SECTION = f'''<section class="sec tech-bg enquiry" id="enquiry"><span class="glow2"></span><div class="wrap">
+ <div><span class="eyebrow">Enquiry</span><h2 style="margin:.8rem 0 1rem">Request a call back</h2>
+ <p>Tell us your course interest and our admissions team will call you.</p>
+ <div class="contact-list">
+  <a href="tel:{ADMIT_TEL_L}"><span class="i">{I["phone"]}</span><span>Admissions: {ADMIT_TEL}</span></a>
+  <a href="mailto:{EMAIL}"><span class="i">{I["mail"]}</span><span>{EMAIL}</span></a>
+  <a href="{WA_L}" target="_blank" rel="noopener"><span class="i">{I["wa"]}</span><span>WhatsApp: {WA}</span></a>
+  <div><span class="i">{I["pin"]}</span><span>{ADDRESS}</span></div>
+ </div></div>
+ <div class="glass">{enquiry_form()}</div>
+</div></section>'''
+
+def header(active):
+    return f'''<div class="topbar"><div class="wrap">
+ <span class="pulse"><i></i>Admissions Open 2026–27</span>
+ <div class="links"><a href="tel:{ADMIT_TEL_L}">Call {ADMIT_TEL}</a><a class="hide-sm" href="mailto:{EMAIL}">{EMAIL}</a><a class="pay" href="/pay-fees">Pay Fees</a></div>
+</div></div>
+<header class="header"><div class="wrap">
+ <a class="brand" href="/" aria-label="Jai Bharath Group of Educational Institutions — Home"><img src="/assets/img/jb-shield.png" alt="Jai Bharath logo" width="44" height="41"><span><b>Jai Bharath</b><small>Group of Educational Institutions</small></span></a>
+ <ul class="nav" id="nav">{nav_html(active)}</ul>
+ <div class="header-cta"><a class="btn btn-ghost btn-sm" href="tel:{ADMIT_TEL_L}">{I["phone"]} Call</a><a class="btn btn-primary btn-sm" href="/apply">Apply Now</a>
+ <button class="burger" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><span></span></button></div>
+</div></header>'''
+
+FOOTER = f'''<footer class="footer"><div class="wrap">
+ <div class="f-grid">
+  <div class="f-brand"><img src="/assets/img/jb-shield.png" alt="Official Jai Bharath logo"><b>Jai Bharath Group of Educational Institutions</b>
+   <div class="tag">Rise Beyond Limits.</div>
+   <p>25 Years of Academic Excellence. Established in 2002 in Perumbavoor, Ernakulam, and managed by Jai Bharath Educational Foundation, Kochi.</p></div>
+  <div><h4>Institutions</h4><ul>
+   <li><a href="/institutions/engineering">Jai Bharath College of Management and Engineering Technology</a></li>
+   <li><a href="/institutions/arts-and-science">Jai Bharath Arts and Science College</a></li>
+   <li><a href="/institutions/management-studies">Jai Bharath School of Management Studies</a></li>
+   <li><a href="/institutions/social-work">Jai Bharath School of Social Work</a></li>
+   <li><a href="/institutions/polytechnic">Jai Bharath Polytechnic College</a></li>
+   <li><a href="/institutions/para-medicals">Jai Bharath Institute of Medical Sciences</a></li></ul></div>
+  <div><h4>Quick links</h4><ul>
+   <li><a href="/about">About</a></li><li><a href="/admissions">Admission</a></li><li><a href="/academics">Academics</a></li>
+   <li><a href="/community">Community</a></li><li><a href="/student-welfare">Student Welfare</a></li><li><a href="/placements">Placements</a></li>
+   <li><a href="/facilities">Campus</a></li><li><a href="/news">News</a></li><li><a href="/iqac">IQAC</a></li><li><a href="/contact">Contact</a></li></ul></div>
+  <div><h4>Company</h4><address>
+   <span>{ADDRESS}</span>
+   <span>Admissions: <a href="tel:{ADMIT_TEL_L}">{ADMIT_TEL}</a></span>
+   <span>Phone: <a href="tel:{PHONE_L}">{PHONE}</a> · Landline: <a href="tel:{LAND_L}">{LAND}</a></span>
+   <span>Email: <a href="mailto:{EMAIL}">{EMAIL}</a></span>
+   <span>Website: <a href="https://www.jaibharathengg.com" target="_blank" rel="noopener">www.jaibharathengg.com</a></span></address></div>
+  <div><h4>Connect</h4><div class="socials">
+   <a href="https://www.instagram.com/jaibharath.official" target="_blank" rel="noopener">{I["ig"]} Instagram: @jaibharath.official</a>
+   <a href="#">{I["in"]} LinkedIn</a>
+   <a href="https://www.facebook.com/jaibharath.official" target="_blank" rel="noopener">{I["fb"]} Facebook: @jaibharath.official</a>
+   <a href="#">{I["yt"]} YouTube</a>
+   <a href="#">{I["xx"]} X</a></div></div>
+ </div>
+ <div class="f-word">RISE BEYOND LIMITS</div>
+ <div class="f-bottom"><span>© 2026 Jai Bharath Group of Educational Institutions. All rights reserved.</span>
+  <div class="legal"><a href="/privacy-policy">Privacy Policy</a><a href="/terms">Terms and Conditions</a><a href="/refund-policy">Refund and Cancellation</a></div></div>
+</div></footer>
+<nav class="mbar" aria-label="Quick actions"><a href="tel:{ADMIT_TEL_L}">{I["phone"]}Call</a><a href="{WA_L}" target="_blank" rel="noopener">{I["wa"]}WhatsApp</a><a class="apply" href="/apply">{I["arrow"]}Apply Now</a></nav>
+<div class="modal" id="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enq-t"><div class="modal-box"><button class="modal-close" aria-label="Close">×</button>
+ <span class="eyebrow">Enquiry</span><h3 id="enq-t" style="margin-top:.5rem">Request a Call Back</h3><p>Tell us your course interest and our admissions team will call you.</p>{enquiry_form(compact=True)}</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><i>✓</i><span></span></div>'''
+
+def page(path, title, meta, body, kw="", noindex=False, canonical=None, active=None, enquiry=True, head_extra=""):
+    PAGES.append(dict(path=path, title=title, meta=meta, kw=kw, body=body, noindex=noindex, canonical=canonical,
+                      active=active or ("/" + path if path else "/"), enquiry=enquiry, head_extra=head_extra))
+
+def crumbs(items):
+    parts = ['<a href="/">Home</a>']
+    for t, h in items:
+        parts.append('<span class="sep">/</span>')
+        parts.append(f'<a href="{h}">{t}</a>' if h else f'<span>{t}</span>')
+    return f'<nav class="crumbs" aria-label="Breadcrumb">{"".join(parts)}</nav>'
+
+def phero(h1, cr, sub=None, lead=None, btns="", facts=None, eyebrow=None):
+    f = ""
+    if facts: f = '<div class="facts">' + "".join(f'<span class="fact">{x}</span>' for x in facts) + "</div>"
+    return f'''<section class="tech-bg page-hero"><span class="glow2"></span><div class="wrap">{crumbs(cr)}
+{f'<span class="eyebrow">{eyebrow}</span>' if eyebrow else ''}<h1 style="margin-top:{'.8rem' if eyebrow else '0'}">{h1}</h1>
+{f'<p class="sub">{sub}</p>' if sub else ''}{f'<p class="lead">{lead}</p>' if lead else ''}{f}{f'<div class="btn-row">{btns}</div>' if btns else ''}</div></section>'''
+
+def A(t, h, k="primary", icon=True, **kw):
+    attrs = "".join(f' {k2.replace("_", "-")}="{v}"' for k2, v in kw.items())
+    if h.startswith("http"): attrs += ' target="_blank" rel="noopener"'
+    return f'<a class="btn btn-{k}" href="{h}"{attrs}>{t}{" " + I["arrow"] if icon and k == "primary" else ""}</a>'
+
+def ENQ(t, k="ghost"):
+    return f'<a class="btn btn-{k}" href="#enquiry" data-open="enquiry-modal">{t}</a>'
+
+def note(text, warn=False):
+    return f'<div class="note{" warn" if warn else ""}">{I["info"]}<span>{text}</span></div>'
+
+def lst(items): return '<ul class="list">' + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
+
+def faq(items): return '<div class="faq">' + "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in items) + "</div>"
+
+def section(inner, alt=False, cls="sec"):
+    return f'<section class="{cls}{" alt" if alt else ""}"><div class="wrap">{inner}</div></section>'
+
+def head(eyebrow, h2, p=None, center=False):
+    return f'<div class="sec-head{" center" if center else ""} reveal"><span class="eyebrow">{eyebrow}</span><h2>{h2}</h2>{f"<p>{p}</p>" if p else ""}</div>'
+
+FEE_NOTE = "Admission is subject to eligibility, seat availability and university or board rules. University and examination charges are payable separately as notified."
+CAREER_NOTE = "Job roles are examples of pathways and are not a placement guarantee."
+
+# ================================================================== HOME
+EMPLOYERS_HOME = ["Aabasoft", "Spider Technosoft", "Neural Networks", "Meeker India Energies", "TATA 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation"]
+def marquee(items):
+    chips = "".join(f'<span class="logo-chip">{x}</span>' for x in items)
+    return f'<div class="marquee"><div class="marquee-track">{chips}{chips}</div></div>'
+
+AREAS = [("Computing and cyber", "BCA, B.Sc Computer Science, B.Sc Cyber Forensics", "/courses?area=Computing+and+Cyber"),
+         ("Commerce and management", "B.Com, BBA, MBA", "/courses?area=Management"),
+         ("Engineering", "Eight B.Tech branches", "/courses?level=B.Tech"),
+         ("Polytechnic", "Diploma programmes after Class 10", "/courses?level=Polytechnic+Diploma"),
+         ("Social sciences", "BSW, MSW, B.Sc Psychology", "/courses?area=Social+Work"),
+         ("Public health", "Diploma in Health Inspector", "/courses/diploma-health-inspector")]
+area_rows = '<div class="area-row head"><span>Area</span><span>Courses</span><span></span></div>' + "".join(
+    f'<a class="area-row" href="{h}"><b>{a}</b><span>{c}</span><span class="arr">{I["arrow"]}</span></a>' for a, c, h in AREAS)
+
+home = f'''
+<section class="tech-bg hero"><span class="glow2"></span><div class="wrap">
+ <div class="reveal">
+  <span class="chip-live"><i></i>Admissions Open 2026–27</span>
+  <h1>Jai Bharath Group of <span class="line2">Educational Institutions</span></h1>
+  <p class="tagline">Rise Beyond Limits.</p>
+  <p class="lead">Study degree, postgraduate, engineering and polytechnic programmes at Jai Bharath Group of Educational Institutions, Ernakulam.</p>
+  <div class="btn-row">{A("Apply Now", "/apply")}{A("Explore Courses", "/courses", "light")}</div>
+  <div class="code-strip"><span class="c">// est. 2002 · Perumbavoor, Ernakulam</span><br><span class="k">const</span> future = jb.<span class="k">enrol</span>(<span class="s">"2026–27"</span>);<span class="cursor"></span></div>
+  <div class="hero-stats"><div><b data-count="25" data-suffix="">25</b><span>Years</span></div><div><b data-count="75000" data-suffix="+">75,000+</b><span>Alumni</span></div><div><b data-count="30" data-suffix="">30</b><span>Courses</span></div></div>
+ </div>
+ <div class="glass reveal" id="hero-enquiry"><h3>Admission Enquiry</h3><p>Tell us your course interest and our admissions team will call you.</p>{enquiry_form("Send Enquiry", "Course", compact=True)}</div>
+</div></section>
+
+<section class="sec"><div class="wrap split">
+ <div class="reveal"><span class="eyebrow">About Jai Bharath</span><h2 style="margin:.8rem 0 1.1rem">25 Years of <span class="grad-text">Academic Excellence</span></h2>
+  <p style="margin-bottom:1rem">Jai Bharath Group of Educational Institutions celebrates 25 Years of Academic Excellence. Established in 2002 and managed by Jai Bharath Educational Foundation, Kochi, it offers programmes in engineering, computer applications, arts and science, management and para medical education. Education here goes beyond the classroom.</p>
+  <p>Our institutions: Jai Bharath College of Management and Engineering Technology, Arts and Science College, School of Management Studies, School of Social Work, Polytechnic College and Institute of Medical Sciences.</p>
+  <div class="btn-row">{A("Read About Us", "/about")}</div></div>
+ <div class="reveal"><div class="grid g2">
+  {"".join(f'<a class="card" href="{h}"><div class="ico">{I[ic]}</div><h3 style="font-size:1rem">{t}</h3></a>' for t, h, ic in [
+     ("College of Management and Engineering Technology", "/institutions/engineering", "cpu"), ("Arts and Science College", "/institutions/arts-and-science", "book"),
+     ("School of Management Studies", "/institutions/management-studies", "chart"), ("School of Social Work", "/institutions/social-work", "users"),
+     ("Polytechnic College", "/institutions/polytechnic", "gear"), ("Institute of Medical Sciences", "/institutions/para-medicals", "heart")])}
+ </div></div>
+</div></section>
+
+<section class="sec alt"><div class="wrap">
+ {head("Programmes", "Degree, PG, B.Tech and diploma courses")}
+ <div class="area-table reveal">{area_rows}</div>
+ <div class="btn-row">{A("View All Courses", "/courses")}</div>
+</div></section>
+
+<section class="sec tech-bg"><span class="glow2"></span><div class="wrap">
+ {head("Impact", "Jai Bharath in numbers")}
+ <div class="stats reveal">
+  <div class="stat"><b data-count="25">25</b><span>years of academic excellence</span></div>
+  <div class="stat"><b data-count="75000" data-suffix="+">75,000+</b><span>alumni network</span></div>
+  <div class="stat"><b data-count="400" data-suffix="+">400+</b><span>placement associates</span></div>
+  <div class="stat"><b data-count="250" data-suffix="+">250+</b><span>career mentors</span></div>
+ </div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+ {head("Expertise", "Our areas of expertise")}
+ <div class="grid g4">
+  {"".join(f'<div class="card reveal"><span class="idx">0{i+1}</span><div class="ico">{I[ic]}</div><h3>{t}</h3><p>{d}</p></div>' for i, (t, d, ic) in enumerate([
+    ("Computing and cyber", "applications, computer science and digital forensics.", "shield"),
+    ("Commerce and management", "accounting, business and leadership.", "chart"),
+    ("Engineering and technology", "degree and diploma routes.", "cpu"),
+    ("Social sciences", "social work and psychology.", "users")]))}
+ </div>
+ <div class="mt-3 reveal"><span class="eyebrow">Departments and programme areas</span><div class="pills mt-1">
+  {"".join(f'<span class="pill">{x}</span>' for x in ["Computer Applications", "Computer Science", "Cyber Forensics", "Commerce", "Management", "Social Work", "Psychology", "Engineering", "Polytechnic", "Health Inspector"])}
+ </div></div>
+</div></section>
+
+<section class="sec alt"><div class="wrap">
+ {head("Why Jai Bharath", "Why choose Jai Bharath")}
+ <div class="grid g4">
+  {"".join(f'<div class="card reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3><p>{d}</p></div>' for t, d, ic in [
+    ("360° placement support", "e-resume, job fitment analysis, AI internship finder and AI job portal.", "route"),
+    ("Industry certifications", "programmes linked to SAP, Cisco, Automation Anywhere, Microsoft, IBM and C-APT.", "badge"),
+    ("Career mentors", "more than 250 mentors to guide career choices.", "users"),
+    ("Many routes, one group", "diploma, degree and postgraduate options.", "spark")])}
+ </div>
+</div></section>
+
+<section class="sec tech-bg"><span class="glow2"></span><div class="wrap split">
+ <div>
+  {head("Innovation", "Innovation at Jai Bharath")}
+  <div class="grid g2">
+   {"".join(f'<div class="card-dark reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3><p>{d}</p></div>' for t, d, ic in [
+     ("Robotics and Automation Division", "an in-house division with prototypes of humanoid, food delivery, Agri Guard and teaching robots.", "robot"),
+     ("Innovate X Labs (JBTBI)", "Jai Bharath Technology Business Incubator, with mentoring and support for startups.", "rocket"),
+     ("Paid internships", "opportunities for students linked to robotics prototype work.", "badge"),
+     ("JB Fest", "our annual flagship technical fest.", "spark")])}
+  </div>
+ </div>
+ <div class="orbit reveal" aria-hidden="true">
+  <div class="ring"><i></i></div><div class="ring"><i></i></div><div class="ring"><i></i></div>
+  <div class="core"><img src="/assets/img/jb-shield.png" alt=""></div>
+  <span class="tagf" style="top:8%;left:2%">humanoid.bot</span><span class="tagf" style="top:20%;right:0">agri_guard</span>
+  <span class="tagf" style="bottom:16%;left:0">food_delivery.bot</span><span class="tagf" style="bottom:4%;right:8%">teaching.bot</span>
+ </div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+ {head("College placements", "Our Career Readiness Journey has three stages.")}
+ <div class="journey reveal">
+  <div class="step"><div class="num">01</div><h3>Foundation</h3><p>skills, communication and aptitude.</p></div>
+  <div class="step"><div class="num">02</div><h3>Growth</h3><p>industry exposure, certifications and mentoring.</p></div>
+  <div class="step"><div class="num">03</div><h3>Launch</h3><p>placement orientation, recruiter interaction and campus drives.</p></div>
+ </div>
+ <p class="mt-3 reveal"><b style="color:var(--ink)">Employers of our featured students:</b> {", ".join(EMPLOYERS_HOME[:-1])} and {EMPLOYERS_HOME[-1]}.</p>
+ <div class="mt-1 reveal">{marquee(EMPLOYERS_HOME)}</div>
+ <div class="btn-row">{A("See Placements", "/placements")}</div>
+</div></section>
+
+<section class="sec alt"><div class="wrap split">
+ <div class="reveal"><span class="eyebrow">Internships</span><h2 style="margin:.8rem 0 1rem">Learning meets real work</h2>
+ <p>Internships connect classroom learning with real work. Students can search openings with the AI Internship Finder, build an e-resume and check job fit before applying.</p></div>
+ <div class="grid g3 reveal">
+  <div class="card"><div class="ico">{I["search"]}</div><h3 style="font-size:1rem">AI Internship Finder</h3></div>
+  <div class="card"><div class="ico">{I["doc"]}</div><h3 style="font-size:1rem">E-Resume</h3></div>
+  <div class="card"><div class="ico">{I["chart"]}</div><h3 style="font-size:1rem">Job Fitment Analysis</h3></div>
+ </div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+ {head("Alumni", "What our alumni say")}
+ <div class="grid g4">
+  {"".join(f'<div class="reveal"><div class="quote"><div class="mark">“</div><blockquote>{q}</blockquote><div class="who"><span class="av">{n[0]}</span><div><b>{n}</b><span>{c}</span></div></div></div></div>' for q, n, c in [
+    ("JBASC gave me the confidence and skills I needed to grow both academically and personally.", "Nivedhya T B", "Aabasoft"),
+    ("Studying at Jai Bharath Arts &amp; Science College was one of the best decisions I made.", "Rinsha Sherin P", "CAFS"),
+    ("I had an amazing experience at JBASC with great teachers and excellent facilities.", "Vidhun Vincent", "TATA 1mg Logistics"),
+    ("The college provided a perfect balance of academics and extracurricular activities.", "Anju R", "Menzies Aviation")])}
+ </div>
+</div></section>
+
+<section class="sec alt"><div class="wrap"><div class="grid g3">
+ <div class="card reveal"><div class="ico">{I["badge"]}</div><h3>Student achievements</h3><p>Every result, medal and stage performance starts with practice. We celebrate our students in academics, sports, arts and community service.</p><a class="link-arrow" href="/campus-life">See Achievements {I["arrow"]}</a></div>
+ <div class="card reveal"><div class="ico">{I["image"]}</div><h3>Campus gallery</h3><p>See classrooms, labs, library, celebrations and sports at Jai Bharath.</p><a class="link-arrow" href="/gallery">View Gallery {I["arrow"]}</a></div>
+ <div class="card reveal"><div class="ico">{I["users"]}</div><h3>Clubs and campus life</h3><p>College life goes beyond the timetable. Arts, sports, technical fests and community service give students room to lead, create and make friends.</p><a class="link-arrow" href="/campus-life">See Campus Life {I["arrow"]}</a></div>
+</div></div></section>
+
+<section class="sec"><div class="wrap split top">
+ <div class="reveal"><span class="eyebrow">News and events</span><h2 style="margin:.8rem 0 1.2rem">Latest from campus</h2>
+  <article class="card"><span class="tag">Admissions</span><h3 style="margin-top:.8rem">Admissions open for 2026–27.</h3><p>Enquiries are open for degree, postgraduate, B.Tech and diploma programmes.</p><a class="link-arrow" href="/news">All News {I["arrow"]}</a></article></div>
+ <div class="reveal"><span class="eyebrow">FAQ</span><h2 style="margin:.8rem 0 1.2rem">Frequently asked questions</h2>
+  {faq([("Which colleges are part of Jai Bharath in Perumbavoor?", "Management and engineering technology, arts and science, management studies, social work, polytechnic and medical sciences."),
+        ("Where is the campus?", "JB Campus, Arackappady, Vengola P.O., Perumbavoor, Ernakulam, Kerala 683556."),
+        ("Which courses are available after Plus Two?", "BBA, BCA, B.Com, B.Sc, BSW, B.Tech and the Health Inspector diploma, subject to eligibility."),
+        ("Which courses are available after Class 10?", "Three-year polytechnic diploma programmes."),
+        ("How do I apply?", f'Use <a href="/apply" style="color:var(--navy);font-weight:600">Apply Now</a>, or call <a href="tel:{ADMIT_TEL_L}" style="color:var(--navy);font-weight:600">{ADMIT_TEL}</a>.')])}</div>
+</div></section>
+{closing("Your next chapter starts here.", [("Apply Now", "/apply", "primary"), ("Talk to Admissions", "#enquiry", "light")])}
+'''
+page("", "Colleges in Perumbavoor | Jai Bharath Admissions 2026–27",
+     "Jai Bharath colleges in Perumbavoor, Ernakulam: degree, MBA, MSW, B.Tech and polytechnic diploma courses. Send your admission enquiry online.",
+     home, kw="colleges in Perumbavoor, degree colleges in Perumbavoor, engineering college in Perumbavoor, polytechnic college in Ernakulam, MBA college in Ernakulam, BCA college in Ernakulam")
+
+# ================================================================== ABOUT
+about = phero("About Jai Bharath", [("About", None)], sub="Rise Beyond Limits.", eyebrow="Who we are") + f'''
+<section class="sec"><div class="wrap split top">
+ <div class="prose reveal">
+  <h2 style="margin-top:0">Who we are</h2>
+  <p>Jai Bharath Group of Colleges was established in 2002 and is managed by Jai Bharath Educational Foundation, Kochi. It marks 25 Years of Academic Excellence, with more than 75,000 alumni. The institutions are associated with AICTE New Delhi, DTE Kerala, Mahatma Gandhi University, APJ Abdul Kalam Technological University and DHS, as applicable to each programme.</p>
+  <h2>Our belief</h2>
+  <p>Education should go beyond textbooks and examinations. A student should leave with knowledge, a usable skill, confidence and a sense of responsibility.</p>
+ </div>
+ <div class="grid reveal">
+  <div class="card"><span class="tag">Vision</span><p class="mt-1" style="color:var(--text)">To achieve excellence in technical education through professional ethics and personality development, while creating an inspiring environment that encourages freedom, empowerment, creativity and innovation.</p></div>
+  <div class="card"><span class="tag">Mission</span><p class="mt-1" style="color:var(--text)">To develop global leaders and socially responsible citizens through a balanced approach that brings together traditional values, modern technology, research and professional competence.</p></div>
+ </div>
+</div></section>
+<section class="sec tech-bg"><span class="glow2"></span><div class="wrap">
+ {head("Core values", "What we stand for", center=True)}
+ <div class="grid g3">{"".join(f'<div class="card-dark reveal"><div class="ico">{I[ic]}</div><h3>{v}</h3></div>' for v, ic in [("Integrity", "shield"), ("Excellence", "badge"), ("Inclusion", "users"), ("Discipline", "gear"), ("Compassion", "heart"), ("Innovation", "spark")])}</div>
+</div></section>
+<section class="sec"><div class="wrap split top">
+ <div class="prose reveal"><h2 style="margin-top:0">Our approach</h2><p>Classroom learning, practical sessions, projects, internships and field work, together with communication and personality development.</p>
+  <h2>Our history</h2><p>Jai Bharath Group was founded in 2002 and has grown into an academic community offering undergraduate, postgraduate, diploma and professional programmes.</p></div>
+ <div class="card reveal" style="background:var(--grad-soft)"><span class="tag">Chairman</span><h3 style="margin-top:1rem;font-size:1.5rem">Er. A. M. Kharim</h3><p class="mono" style="font-size:.85rem">B.Sc. (Engg), MIE</p><p class="mt-1" style="color:var(--text)">The governing body is committed to supporting each learner's goals through quality education.</p><a class="link-arrow" href="/about/messages">Leadership Messages {I["arrow"]}</a></div>
+</div></section>
+<section class="sec alt"><div class="wrap">
+ {head("Our institutions", "Six places to learn")}
+ <div class="grid g3">{"".join(f'''<a class="inst-tile reveal" href="{h}">
+   <div class="it-top"><span class="it-ico">{I[ic]}</span><span class="it-num">0{n+1}</span></div>
+   <span class="it-k">{k}</span><h3>{t}</h3>
+   <div class="it-pills">{"".join(f'<span>{x}</span>' for x in d)}</div>
+   <span class="it-go">Explore <i>{I["arrow"]}</i></span></a>''' for n, (t, k, d, h, ic) in enumerate([
+   ("College of Management and Engineering Technology", "AICTE · KTU", ["B.Tech", "BCA", "MCA", "BBA", "MBA"], "/institutions/engineering", "cpu"),
+   ("Arts and Science College", "MG University", ["B.Com", "BCA", "MCA", "Science programmes"], "/institutions/arts-and-science", "book"),
+   ("School of Management Studies", "Management", ["MBA"], "/institutions/management-studies", "chart"),
+   ("School of Social Work", "Social Work", ["BSW", "MSW"], "/institutions/social-work", "users"),
+   ("Polytechnic College", "After Class 10", ["Computer", "Mechanical", "Civil", "Electrical and Electronics", "Automobile", "Cyber Forensics and Information Security"], "/institutions/polytechnic", "gear"),
+   ("Institute of Medical Sciences", "Public health", ["Diploma in Health Inspector"], "/institutions/para-medicals", "heart")]))}</div>
+ <div class="btn-row">{A("Explore Courses", "/courses")}{A("Visit Our Campus", "/facilities", "ghost")}</div>
+</div></section>'''
+page("about", "About Jai Bharath | Educational Group in Perumbavoor",
+     "The story, vision, mission and values of Jai Bharath Group of Educational Institutions, Perumbavoor, Ernakulam.", about,
+     kw="about Jai Bharath, educational institutions Perumbavoor")
+
+msgs = phero("Messages from our leadership", [("About", "/about"), ("Leadership Messages", None)]) + f'''
+<section class="sec"><div class="wrap"><div class="grid g2">
+ <div class="card reveal" style="padding:40px"><span class="tag">From the Management</span><div class="quote" style="border:0;padding:0;margin-top:1rem"><div class="mark">“</div>
+  <blockquote>Dear students and parents, choosing a college is choosing a direction. Our aim has always been to bring meaningful education within reach and to help young people discover what they can do. We invite you to learn with us, ask questions, try new things and rise beyond limits.</blockquote></div></div>
+ <div class="card reveal" style="padding:40px"><span class="tag">From the Academic Leadership</span><div class="quote" style="border:0;padding:0;margin-top:1rem"><div class="mark">“</div>
+  <blockquote>A good campus teaches more than a syllabus. It teaches how to think, how to work with others and how to keep learning. Our teachers are here to guide you, and we expect you to bring your effort and curiosity. Together we can turn potential into achievement.</blockquote></div></div>
+</div></div></section>'''
+page("about/messages", "Message from the Management | Jai Bharath",
+     "A message to students and parents from the management and academic leadership of Jai Bharath.", msgs, active="/about/messages")
+
+# ================================================================== COURSES (finder)
+FILTERS = [("qual", "Your qualification", ["After Class 10", "After Plus Two", "After a degree", "Working professional"]),
+           ("level", "Level", ["Undergraduate", "Postgraduate", "B.Tech", "Polytechnic Diploma", "Health Diploma"]),
+           ("area", "Area of interest", ["Engineering", "Computing and Cyber", "Management", "Commerce", "Science", "Social Work", "Health"]),
+           ("inst", "Institution", ["Management and Engineering Technology", "Arts and Science", "Management Studies", "Social Work", "Polytechnic", "Medical Sciences"]),
+           ("uni", "University or board", ["MG University", "KTU", "DTE Kerala"]),
+           ("dur", "Duration", ["2 years", "3 years", "4 years"]),
+           ("fee", "Total fee", ["Up to ₹2 lakh", "₹2 to 3 lakh", "Above ₹3 lakh", "On request"]),
+           ("addon", "Professional add-on", ["With add-on", "Without add-on"])]
+CHEV_S = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 4.5 3 3 3-3"/></svg>'
+SHORT = {"qual": "Qualification", "level": "Level", "area": "Area", "inst": "Institution", "uni": "University", "dur": "Duration", "fee": "Fee", "addon": "Add-on"}
+filters_html = "".join(
+    f'<div class="fpill" data-f="{n}"><button type="button" class="fp-btn" aria-haspopup="true">{SHORT[n]}<b class="fp-n"></b>{CHEV_S}</button>'
+    f'<div class="fp-pop"><div class="fp-head"><span>{t}</span><button type="button" class="fp-clear">Clear</button></div>'
+    + "".join(f'<label><input type="checkbox" name="{n}" value="{esc(o)}"><span>{o}</span><em>{sum(1 for c in COURSES if o in c["f"][n])}</em></label>' for o in opts)
+    + "</div></div>" for n, t, opts in FILTERS)
+
+PATHS = [("After Class 10", "10", "Polytechnic diplomas in Computer, Mechanical, Civil, Cyber Forensic and Information Security, Electrical and Electronics, and Automobile Engineering, with lateral entry to the second year for eligible students.", "gear"),
+         ("After Plus Two", "+2", "BBA (MG), BBA (KTU), BCA (MG), BCA (KTU), B.Com, B.Sc Computer Science, B.Sc Cyber Forensics, B.Sc Psychology, BSW, B.Tech (eight branches) and Diploma in Health Inspector.", "cpu"),
+         ("After a degree", "UG", "MBA Dual Specialization, MBA (KTU), MBA Shipping and Logistics Management, MCA, MSW.", "badge")]
+def _path(i, t, k, d, ic):
+    n = sum(1 for c in COURSES if t in c["f"]["qual"])
+    return (f'<button type="button" class="path reveal" data-qual="{t}">'
+            f'<span class="path-top"><span class="path-ico">{I[ic]}</span><span class="path-node mono">{k}</span></span>'
+            f'<span class="path-k mono">pathway_0{i+1}</span><h3>{t}</h3><p>{d}</p>'
+            f'<span class="path-go"><b class="mono">{n} programmes</b><span>Show courses {I["arrow"]}</span></span></button>')
+paths_html = "".join(_path(i, *p) for i, p in enumerate(PATHS))
+
+hero_stats = "".join(f'<div><b class="mono">{a}</b><span>{b}</span></div>' for a, b in [
+    ("30", "programmes"), ("05", "levels"), ("06", "institutions"), ("MG · KTU · DTE", "university / board")])
+
+TERMINAL = '''<div class="terminal reveal" aria-hidden="true"><div class="t-bar"><i></i><i></i><i></i><span>jb-courses — query</span></div>
+<pre><span class="c"># one place to search, filter and compare all 30 courses</span>
+<span class="k">$</span> jb courses <span class="s">--after</span> plus-two <span class="s">--area</span> computing
+<span class="o">✓</span> BCA (MG)               ₹3,65,000
+<span class="o">✓</span> BCA (KTU)              On request
+<span class="o">✓</span> B.Sc Computer Science  ₹3,65,000
+<span class="o">✓</span> B.Sc Cyber Forensics   ₹3,65,000
+<span class="o">✓</span> B.Tech AI and ML       On request
+<span class="k">$</span> <span class="cursor"></span></pre></div>'''
+
+courses_page = f'''<section class="tech-bg page-hero ch-hero"><span class="glow2"></span><div class="wrap ch-grid">
+ <div>{crumbs([("Courses", None)])}<span class="eyebrow">Course finder</span><h1 style="margin-top:.8rem">All Courses at Jai Bharath</h1>
+ <p class="lead">Find the programme that matches your qualification and interest.</p>
+ <div class="ch-stats">{hero_stats}</div></div>
+ {TERMINAL}
+</div></section>
+<section class="sec-sm"><div class="wrap"><div class="paths">{paths_html}</div></div></section>
+<section class="finder-sec" id="finder-sec"><div class="wrap" id="finder">
+ <div class="ftool">
+  <div class="ftool-row">
+   <div class="searchbar">{I["search"]}<input id="q" type="text" autocomplete="off" placeholder="Search by course name or career interest" aria-label="Search courses"></div>
+   <div class="view-switch"><button type="button" class="on" data-view="grid">Cards</button><button type="button" data-view="table">Table</button></div>
+   <div class="sortbox"><select id="sort" aria-label="Sort by"><option value="">Sort by</option><option value="name">Course name</option><option value="duration">Duration</option><option value="fee">Fee</option></select></div>
+  </div>
+  <div class="fpills">{filters_html}<button class="fp-reset" type="button" data-clear-all>Clear All</button></div>
+ </div>
+ <div class="fstatus"><span class="count mono" id="count">30 courses found</span><div class="chips" id="chips"></div></div>
+ <div class="ccards" id="ccards"></div>
+ <div class="table-wrap" id="ctable" style="display:none"><table class="data"><thead><tr><th>Course</th><th>Level</th><th>Duration</th><th>Entry</th><th>Institution</th><th>Total fee</th></tr></thead><tbody></tbody></table></div>
+ <div class="empty" id="empty"><div class="empty-ico">{I["search"]}</div><h3>No course matches these filters.</h3><p class="mt-1">Clear a filter or talk to our admissions team.</p><div class="btn-row" style="justify-content:center"><button class="btn btn-ghost" type="button" data-clear-all>Clear All</button>{ENQ("Talk to Admissions", "primary")}</div></div>
+ <div class="help-band"><div class="hb-ico">{I["users"]}</div><div><h3>Not sure which course fits you?</h3><p>Request a free call back from our admissions team.</p></div>{ENQ("Request a Call Back", "primary")}</div>
+</div></section>
+<div class="compare-bar" id="compare-bar"><span>0 of 3 selected</span><button class="btn btn-ghost btn-sm" id="clear-compare" type="button">Clear</button><button class="btn btn-primary btn-sm" id="do-compare" type="button">Compare</button></div>
+<div class="modal" id="compare-modal"><div class="modal-box wide"><button class="modal-close" aria-label="Close">×</button><h3>Compare courses</h3><p>Up to three courses side by side.</p><div id="compare-out"></div></div></div>
+'''
+page("courses", "Courses After 10th, Plus Two and Degree | Jai Bharath",
+     "Compare UG, PG, B.Tech and diploma courses at Jai Bharath, Perumbavoor, with duration, add-ons and fees.", courses_page,
+     kw="courses after plus two Kerala, courses after degree, diploma after 10th", canonical="/courses", active="/courses", head_extra="FINDER")
+
+# ================================================================== COURSE PAGES
+def course_btn(label):
+    l = label.lower()
+    if l.startswith("apply"): return A(label, "/apply")
+    if l == "pay fee": return A(label, "/pay-fees", "ghost")
+    if "brochure" in l: return f'<a class="btn btn-ghost" href="#" data-toast="The brochure will be available for download soon.">{label}</a>'
+    if l == "choose add-on": return A(label, "#fees", "ghost")
+    return ENQ(label)
+
+GROUP_CRUMB = {"UG": "Undergraduate", "PG": "Postgraduate", "BTECH": "B.Tech", "DIP": "Polytechnic Diploma", "HEALTH": "Health Diploma"}
+
+for c in COURSES:
+    n = 0
+    def H(t):
+        global n
+        n += 1
+        return f'<h2><span class="n">0{n}</span>{t}</h2>'
+    secs = []
+    # Overview and syllabus
+    ov = ""
+    if c.get("overview"): ov += f'<p style="margin-bottom:1rem"><b style="color:var(--ink)">Overview.</b> {c["overview"]}</p>'
+    if c.get("eligibility"): ov += f'<div class="card" style="background:var(--mist);margin-bottom:1.2rem"><span class="tag">Eligibility</span><p class="mt-1" style="color:var(--text)">{c["eligibility"]}</p></div>'
+    if c.get("specialisations") and c["group"] == "UG": ov += f'<h3 style="margin:1rem 0 .6rem">Specialisations</h3>{lst(c["specialisations"])}'
+    if c.get("syllabus"): ov += '<h3 style="margin:1rem 0 .8rem">Syllabus</h3><div class="sem-grid">' + "".join(f'<div class="sem"><div class="t">{a}</div><p>{b}</p></div>' for a, b in c["syllabus"]) + "</div>"
+    if c.get("syllabus_text"): ov += f'<h3 style="margin:1rem 0 .6rem">Syllabus</h3><p>{c["syllabus_text"]}</p>'
+    if c.get("study"): ov += f'<h3 style="margin:1rem 0 .6rem">{c.get("study_label", "What you study")}</h3><p>{c["study"][0].upper() + c["study"][1:]}</p>'
+    if c.get("electives"): ov += '<h3 style="margin:1.4rem 0 .8rem">Electives</h3><div class="sem-grid">' + "".join(f'<div class="sem"><div class="t">{a}</div><p>{b}</p></div>' for a, b in c["electives"]) + "</div>"
+    if c.get("specialisations") and c["group"] != "UG": ov += '<h3 style="margin:1.4rem 0 .6rem">Specialisations</h3>' + '<div class="pills">' + "".join(f'<span class="pill">{x}</span>' for x in c["specialisations"]) + "</div>"
+    if c.get("addons"):
+        ov += '<h3 style="margin:1.4rem 0 .8rem">Add-ons</h3><div class="grid">' + "".join(
+            f'<div class="addon"><span class="h">{a[1]}</span><div><b>{a[0]}</b>{f"<p>{a[2]}</p>" if len(a) > 2 else ""}</div></div>' for a in c["addons"]) + "</div>"
+        if c.get("addon_note"): ov += note(c["addon_note"])
+    if c.get("addons_list"): ov += f'<h3 style="margin:1.4rem 0 .6rem">Add-on{"s" if len(c["addons_list"]) > 1 else ""}</h3><div class="pills">' + "".join(f'<span class="pill">{x}</span>' for x in c["addons_list"]) + "</div>"
+    secs.append(f'<section id="overview">{H("Overview and syllabus")}{ov}</section>')
+    # Why / careers / higher
+    trio = ""
+    if c.get("why"): trio += f'<div class="card"><h3>Why choose it</h3><p>{c["why"][0].upper() + c["why"][1:]}</p></div>'
+    if c.get("careers"): trio += f'<div class="card"><h3>Careers</h3><p>{c["careers"][0].upper() + c["careers"][1:]}</p></div>'
+    if c.get("higher"): trio += f'<div class="card"><h3>{c.get("higher_label", "Higher study")}</h3><p>{c["higher"][0].upper() + c["higher"][1:]}</p></div>'
+    secs.append(f'<section id="careers">{H("Why choose it, careers and higher study")}<div class="trio">{trio}</div>{note(CAREER_NOTE)}</section>')
+    # Fees
+    fb = f'<div class="btn-row">{ENQ("Request Fee Details", "primary")}</div>' if c.get("fee_btn") else ""
+    secs.append(f'<section id="fees">{H("Fees")}{c["fees"]}{fb}{note(FEE_NOTE)}</section>')
+    # How to apply
+    secs.append(f'''<section id="apply">{H("How to apply")}<ol class="apply-steps"><li>Choose your course.</li><li>Fill the online application.</li><li>Upload your documents.</li><li>Complete the payment shown for your application.</li><li>Attend document verification and join.</li></ol>
+<div class="card mt-1" style="background:var(--mist)"><span class="tag">Documents</span><p class="mt-1" style="color:var(--text)">SSLC certificate, qualifying examination mark lists, transfer certificate, conduct certificate, identity proof, passport size photographs and category certificates where applicable.</p></div></section>''')
+    if c["faqs"]: secs.append(f'<section id="faqs">{H("FAQs")}{faq(c["faqs"])}</section>')
+    rel = c["related"] or [x["slug"] for x in COURSES if x["group"] == c["group"] and x["slug"] != c["slug"]][:6]
+    secs.append(f'<section id="related">{H("Related courses")}<div class="related">' + "".join(f'<a href="/courses/{s}">{BY[s]["name"]}<span>{I["arrow"]}</span></a>' for s in rel) + "</div></section>")
+
+    toc = "".join(f'<a href="#{i}">{t}</a>' for i, t in [("overview", "Overview and syllabus"), ("careers", "Careers and higher study"), ("fees", "Fees"), ("apply", "How to apply")] + ([("faqs", "FAQs")] if c["faqs"] else []) + [("related", "Related courses")])
+    side = f'''<aside class="aside-card">
+ <div class="card"><span class="tag">{c["level"]}</span><h3 style="margin:.8rem 0 .6rem">{c["name"]}</h3>
+  <dl class="kv" style="font-size:.9rem;display:grid;grid-template-columns:auto 1fr;gap:.4rem .8rem"><dt style="color:var(--muted)">Duration</dt><dd>{c["duration"]}</dd><dt style="color:var(--muted)">Entry</dt><dd>{c["entry"]}</dd><dt style="color:var(--muted)">Institution</dt><dd>{c["inst"]}</dd><dt style="color:var(--muted)">Total fee</dt><dd class="mono" style="color:var(--navy);font-weight:600">{c["fee"]}</dd></dl>
+  <div class="grid" style="gap:.6rem;margin-top:1.2rem">{"".join(course_btn(b).replace('class="btn', 'style="justify-content:center" class="btn') for b in c["buttons"])}</div></div>
+ <div class="card toc"><span class="tag" style="margin-bottom:.6rem">On this page</span>{toc}</div>
+</aside>'''
+    hero_btns = A("Apply Now", "/apply") + f'<a class="btn btn-light" href="#" data-toast="The brochure will be available for download soon.">Download Brochure</a>'
+    body = phero(c["h1"], [("Courses", "/courses"), (c["name"], None)], sub=c.get("sub"),
+                 lead=f'<b style="color:#fff">Quick answer:</b> {c["answer"]}', btns=hero_btns, facts=c["facts"], eyebrow=GROUP_CRUMB[c["group"]])
+    body += f'<section class="sec"><div class="wrap course-layout"><div class="course-main">{"".join(secs)}</div>{side}</div></section>'
+    body += closing("Your future starts here.")
+    page(f'courses/{c["slug"]}', c["title"], c["meta"], body, kw=c["kw"], active="/courses")
+
+# ================================================================== ADMISSIONS
+ELIG = [("Polytechnic diploma", "SSLC or equivalent, eligible for higher studies"), ("UG degree", "Plus Two or equivalent, as the university prescribes"),
+        ("B.Tech", "Plus Two with Physics, Mathematics and a prescribed third subject; KEAM norms"), ("Diploma in Health Inspector", "Plus Two or equivalent"),
+        ("MBA", "Recognised degree and a valid KMAT, CMAT or CAT score"), ("MSW", "Recognised bachelor's degree")]
+adm = phero("Admissions 2026–27", [("Admission", None)], lead="Eligibility, documents, steps and online application for admission to Jai Bharath, Ernakulam.", btns=A("Apply Online", "/apply") + ENQ("Request Counselling", "light")) + f'''
+<section class="sec"><div class="wrap">
+ {head("Eligibility at a glance", "Who can apply")}
+ <div class="table-wrap reveal"><table class="data"><thead><tr><th>Programme</th><th>Basic qualification</th></tr></thead><tbody>{"".join(f"<tr><td><b>{a}</b></td><td>{b}</td></tr>" for a, b in ELIG)}</tbody></table></div>
+</div></section>
+<section class="sec tech-bg"><span class="glow2"></span><div class="wrap">
+ {head("Steps", "Choose · Apply · Upload · Pay · Verify · Join", center=True)}
+ <div class="grid g3">{"".join(f'<div class="card-dark reveal"><span class="mono" style="color:var(--sky-300);font-size:.8rem">STEP 0{i+1}</span><h3 style="margin-top:.5rem">{s}</h3><p>{d}</p></div>' for i, (s, d) in enumerate([
+   ("Choose", "Choose your course."), ("Apply", "Fill the online application."), ("Upload", "Upload your documents."),
+   ("Pay", "Complete the payment shown for your application."), ("Verify", "Attend document verification."), ("Join", "Join Jai Bharath.")]))}</div>
+</div></section>
+<section class="sec"><div class="wrap split top">
+ <div class="reveal"><span class="eyebrow">Seats</span><h2 style="margin:.8rem 0 1rem">How seats are allotted</h2><p>Admission may be through university allotment, government allotment or management quota, according to the programme. Where allotment registration is required, complete it as well as this application.</p>
+ <div class="btn-row">{A("Apply Online", "/apply")}{ENQ("Request Counselling")}</div></div>
+ <div class="card reveal" style="background:var(--mist)"><span class="tag">Documents</span><p class="mt-1" style="color:var(--text)">SSLC certificate, qualifying examination mark lists, transfer certificate, conduct certificate, identity proof, passport size photographs and category certificates where applicable.</p>{note(FEE_NOTE)}</div>
+</div></section>'''
+page("admissions", "Admission 2026–27 | Apply Online | Jai Bharath Perumbavoor",
+     "Eligibility, documents, steps and online application for admission to Jai Bharath, Ernakulam.", adm, kw="college admission 2026 Ernakulam, online admission Kerala")
+
+sch = phero("Scholarships", [("Admission", "/admissions"), ("Scholarships", None)]) + f'''
+<section class="sec"><div class="wrap split top">
+ <div class="prose reveal"><p>Eligible students can apply for central, state and university scholarships, including merit, means-based, minority and reserved category schemes, as notified each year. Our office guides you on eligibility, documents, institutional verification and deadlines.</p>
+ <div class="pills mt-2">{"".join(f'<span class="pill">{x}</span>' for x in ["Central", "State", "University", "Merit", "Means-based", "Minority", "Reserved category"])}</div></div>
+ <div class="card reveal"><span class="tag">Keep ready</span>{lst(["Income certificate", "Community certificate where applicable", "Mark lists", "Bank passbook", "Identity proof"])}{ENQ("Ask About Scholarships", "primary")}</div>
+</div></section>'''
+page("scholarships", "Student Scholarships and Fee Support | Jai Bharath",
+     "How Jai Bharath students can apply for government and university scholarships.", sch, active="/scholarships")
+
+# ================================================================== PLACEMENTS
+EMP = ["Aabasoft", "Spider Technosoft", "CAFS", "Neural Networks", "Meeker India Energies", "Tata 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation Bangalore", "Vandhebharath Express"]
+plc = phero("Placements and career support", [("Placements", None)], lead="We connect learning with work. With 400+ placement associates, students get opportunities to meet employers and prepare for selection.",
+            btns=ENQ("Recruit With Us", "primary") + ENQ("Talk to the Placement Cell", "light")) + f'''
+<section class="sec"><div class="wrap">
+ <div class="fill">{"".join(f'<div class="card reveal"><div class="ico">{I[ic]}</div><h3 style="font-size:1rem">{t}</h3></div>' for t, ic in [
+   ("Career counselling", "users"), ("Résumé and interview preparation", "doc"), ("Aptitude and communication training", "chart"), ("Internship guidance", "route"), ("Campus recruitment opportunities", "building")])}</div>
+</div></section>
+<section class="sec tech-bg"><span class="glow2"></span><div class="wrap">
+ {head("Career Readiness Journey", "Three stages to launch")}
+ <div class="journey reveal">
+  <div class="step"><div class="num">01</div><h3>Foundation</h3><p>skills, communication and aptitude.</p></div>
+  <div class="step"><div class="num">02</div><h3>Growth</h3><p>industry exposure, certifications, internships and mentoring.</p></div>
+  <div class="step"><div class="num">03</div><h3>Launch</h3><p>placement orientation, recruiter interaction and campus drives.</p></div>
+ </div>
+ <div class="grid g4 mt-3">{"".join(f'<div class="card-dark reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3></div>' for t, ic in [("E-Resume", "doc"), ("Job Fitment Analysis", "chart"), ("AI Internship Finder", "search"), ("AI Job Portal", "cpu")])}</div>
+ <p class="mt-2 reveal">Digital career tools: E-Resume, Job Fitment Analysis, AI Internship Finder and AI Job Portal, with 250+ career mentors.</p>
+</div></section>
+<section class="sec"><div class="wrap">
+ {head("Alumni at work", "Where our graduates have worked")}
+ <div class="reveal">{marquee(EMP)}</div>
+ <p class="mt-1 reveal">{", ".join(EMP[:-1])} and {EMP[-1]}.</p>
+ <div class="mt-3 reveal"><span class="eyebrow">Industry-relevant programmes</span><div class="pills mt-1">{"".join(f'<span class="pill">{x}</span>' for x in ["SAP", "Cisco", "Automation Anywhere", "Microsoft", "IBM", "C-APT"])}</div></div>
+</div></section>
+<section class="sec alt"><div class="wrap split top">
+ <div class="reveal"><span class="eyebrow">Career Enhancement Programme</span><h2 style="margin:.8rem 0 1rem">Fit, skill and readiness</h2><p>A job fitment analysis looks at cultural fit, individual abilities, emotional quotient and industry-related job suitability. Support also includes competency assessment and certification on completion, interview preparation, career and job mapping, job resources, E-Resume and guidance through the job search.</p>
+ {note("Placement depends on student performance and employer selection.")}<div class="btn-row">{ENQ("Recruit With Us", "primary")}{ENQ("Talk to the Placement Cell")}</div></div>
+ <div class="grid g2 reveal">{"".join(f'<div class="card"><h3 style="font-size:1rem">{t}</h3></div>' for t in ["Cultural fit", "Individual abilities", "Emotional quotient", "Industry-related job suitability", "Competency assessment and certification", "Interview preparation", "Career and job mapping", "Job resources"])}</div>
+</div></section>'''
+page("placements", "Placements and Career Guidance | Jai Bharath", "Career guidance, skill training and placement support for Jai Bharath students.", plc)
+
+# ================================================================== CAMPUS
+fac = phero("A campus built for learning", [("Campus", None), ("Facilities", None)], btns=ENQ("Book a Campus Visit", "primary")) + f'''
+<section class="sec"><div class="wrap"><div class="grid g3">{"".join(f'<div class="card reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3><p>{d}</p></div>' for t, d, ic in [
+  ("Classrooms", "spaces for lectures, discussion and presentations.", "building"), ("Computer labs", "programming, data and security practice.", "cpu"),
+  ("Engineering labs and workshops", "hands-on core engineering work.", "gear"), ("Library", "textbooks, reference works and a quiet place to study.", "book"),
+  ("Student spaces", "places to meet, eat, play and collaborate.", "users"), ("Central library", "books, periodicals, journals, reference material and reading spaces.", "book"),
+  ("Auditoriums", "main auditorium, mini auditorium and seminar hall.", "spark"), ("ATM", "a South Indian Bank ATM on campus.", "card"),
+  ("Robotics and incubation", "Robotics and Automation Division and Innovate X Labs (JBTBI).", "robot")])}</div>
+ <div class="btn-row">{ENQ("Book a Campus Visit", "primary")}</div></div></section>'''
+page("facilities", "Campus Facilities and Labs | Jai Bharath Perumbavoor", "Classrooms, laboratories, library and student spaces at the Jai Bharath campus.", fac)
+
+hst = phero("Hostel and transport", [("Campus", None), ("Hostel and Transport", None)]) + f'''
+<section class="sec"><div class="wrap split top">
+ <div class="reveal">
+  <div class="card"><div class="ico">{I["building"]}</div><h3>Hostel</h3><p>Separate in-campus serviced hostels are available for male and female students, with wardens, resident tutors, furnished accommodation and mess services.</p></div>
+  <div class="card mt-1"><div class="ico">{I["bus"]}</div><h3>Transport</h3><p>College transport covers major cities in Ernakulam, Alappuzha and Thrissur. The campus is well connected to Cochin International Airport and Aluva railway station. Contact us for availability, routes and charges.</p></div>
+ </div>
+ <div class="card reveal"><h3>Hostel or transport enquiry</h3><p style="margin-bottom:1rem">Ask about accommodation and travel options.</p>
+  <form novalidate class="form" data-enquiry="Thank you. We will contact you about availability, routes and charges.">
+   <div class="field"><label>Name</label><input required name="name"></div><div class="field"><label>Mobile</label><input required type="tel" name="mobile" pattern="[0-9+ ]{{10,15}}"></div>
+   <div class="field"><label>Place</label><input name="place"></div>
+   <div class="field"><label>Hostel or Transport</label><select required name="need"><option value="">Select</option><option>Hostel</option><option>Transport</option></select></div>
+   <button class="btn btn-primary" type="submit">Send Enquiry {I["arrow"]}</button></form></div>
+</div></section>'''
+page("hostel-transport", "Hostel and Transport Enquiry | Jai Bharath", "Ask about accommodation and travel options for Jai Bharath students.", hst)
+
+life = phero("Life at Jai Bharath", [("Campus", None), ("Campus Life", None)], btns=A("View Gallery", "/gallery")) + f'''
+<section class="sec"><div class="wrap split top">
+ <div class="prose reveal"><p>A meaningful college experience goes beyond what students learn in class. Take part in JB Fest, our flagship technical fest, the annual arts fest, sports, workshops, seminars and industrial visits. The college has a National Service Scheme (NSS) unit for community outreach. Friendships grow through the JB Kootam student community.</p>
+  <h3>Student achievements</h3><p>Every result, medal and stage performance starts with practice. We celebrate our students in academics, sports, arts and community service.</p></div>
+ <div class="fill reveal">{"".join(f'<div class="card"><div class="ico">{I[ic]}</div><h3 style="font-size:1rem">{t}</h3></div>' for t, ic in [
+  ("JB Fest — flagship technical fest", "cpu"), ("Annual arts fest", "spark"), ("Sports", "badge"), ("Workshops and seminars", "book"), ("Industrial visits", "building"), ("NSS unit", "heart"), ("JB Kootam", "users")])}</div>
+</div></section>'''
+page("campus-life", "Campus Life, Clubs and Events | Jai Bharath", "Arts, sports, clubs and community activities for students at Jai Bharath.", life)
+
+GAL = [("Campus", "campus", "JB Campus, Arackappady, Perumbavoor"), ("Campus", "campus", "Main auditorium"), ("Classrooms and Labs", "labs", "Computer lab — programming, data and security practice"),
+       ("Classrooms and Labs", "labs", "Engineering workshop"), ("Classrooms and Labs", "labs", "Robotics and Automation Division"), ("Classrooms and Labs", "labs", "Central library"),
+       ("Events", "events", "JB Fest — our annual flagship technical fest"), ("Events", "events", "Workshops and seminars"), ("Arts and Sports", "arts", "Annual arts fest"),
+       ("Arts and Sports", "arts", "Sports on campus"), ("Community", "community", "NSS unit — community outreach"), ("Community", "community", "JB Kootam student community")]
+ART = ["radial-gradient(circle at 30% 30%,#10A5F4,transparent 55%),linear-gradient(135deg,#022E88,#000F33)",
+       "radial-gradient(circle at 70% 20%,#6CCBFA,transparent 50%),linear-gradient(160deg,#0A3CA6,#000F33)",
+       "radial-gradient(circle at 50% 80%,#10A5F4,transparent 55%),linear-gradient(200deg,#041A52,#022E88)"]
+gal = phero("Gallery", [("Campus", None), ("Gallery", None)], lead="Photos of the Jai Bharath campus, labs, events and student life.") + f'''
+<section class="sec"><div class="wrap">
+ <div class="tabs" data-tabs><button class="tab on" data-k="all">All</button>{"".join(f'<button class="tab" data-k="{k}">{t}</button>' for t, k in [("Campus", "campus"), ("Classrooms and Labs", "labs"), ("Events", "events"), ("Arts and Sports", "arts"), ("Community", "community")])}</div>
+ <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" role="img" aria-label="{esc(cap)}"><div class="art" style="background:{ART[i % 3]}"></div><span class="tg">{t}</span><div class="ph">{I["image"]}</div><figcaption>{cap}</figcaption></figure>' for i, (t, k, cap) in enumerate(GAL))}</div>
+</div></section>'''
+page("gallery", "Campus Photo Gallery | Jai Bharath", "Photos of the Jai Bharath campus, labs, events and student life.", gal)
+
+news = phero("News and events", [("News", None)]) + f'''
+<section class="sec"><div class="wrap"><article class="news-feature reveal">
+ <div class="nf-body"><div class="badge-row"><span class="tag">Admissions</span><span class="tag">2026–27</span><span class="nf-live mono"><i></i>Open now</span></div>
+  <h2>Admissions open for 2026–27.</h2>
+  <p>Applications are invited for degree, postgraduate, engineering and diploma programmes. Apply online or visit the admission office.</p>
+  <div class="btn-row">{A("Apply Online", "/apply")}{A("Contact Us", "/contact", "ghost")}</div></div>
+ <div class="nf-side tech-bg"><span class="glow2"></span>
+  <span class="mono nf-k">// session</span><b class="nf-year mono">2026–27</b>
+  <ul class="nf-list">{"".join(f'<li><span class="mono">{k}</span>{v}</li>' for k, v in [("01", "Degree"), ("02", "Postgraduate"), ("03", "Engineering"), ("04", "Diploma")])}</ul>
+ </div>
+</article></div></section>'''
+page("news", "News, Events and Admission Notices | Jai Bharath", "Latest announcements, events and achievements from Jai Bharath.", news)
+
+# ================================================================== DISCLOSURES / FAQ / CONTACT
+acc = phero("Approvals and disclosures", [("About", "/about"), ("Approvals and Disclosures", None)]) + f'''
+<section class="sec"><div class="wrap split top">
+ <div class="prose reveal"><p>This page presents institution-wise affiliation and approval documents, committees, anti-ragging information and grievance redressal.</p>
+ {note("Ragging in any form is prohibited. Students may report concerns to the institution's anti-ragging committee or grievance cell.", warn=True)}</div>
+ <div class="doc-list reveal">{"".join(f'<a href="#" data-toast="This document will be published here soon.">{t}<span>PDF</span></a>' for t in ["Affiliation orders", "Approval letters", "Mandatory disclosure", "Committee details"])}</div>
+</div></section>'''
+page("accreditations", "Affiliations and Mandatory Disclosures | Jai Bharath", "Affiliation, approval and statutory information of Jai Bharath institutions.", acc)
+
+faqp = phero("Frequently asked questions", [("Admission", "/admissions"), ("FAQ", None)]) + f'''
+<section class="sec"><div class="wrap faq-layout"><aside class="ipanel reveal"><span class="glow2"></span><span class="eyebrow">Need help?</span><h3>Talk to our admissions team</h3><p>Answers about courses, eligibility, applications, payment and campus at Jai Bharath.</p>
+ <div class="ip-contact"><span class="mono">Admissions</span><a href="tel:{ADMIT_TEL_L}">{I["phone"]}<span>{ADMIT_TEL}</span></a><a href="mailto:{EMAIL}">{I["mail"]}<span>{EMAIL}</span></a><a href="{WA_L}" target="_blank" rel="noopener">{I["wa"]}<span>WhatsApp: {WA}</span></a></div>
+ <div class="ip-btns">{A("Apply Now", "/apply")}{ENQ("Request a Call Back", "light")}</div></aside><div>{faq([
+ ("How do I apply?", "Click Apply Now, fill the form and upload documents."),
+ ("Does paying online confirm my seat?", "No. Admission is confirmed after eligibility and document verification."),
+ ("Is an add-on a separate degree?", "No. It is professional training taken alongside your degree."),
+ ("Can I pay in instalments?", "Fees for degree programmes are listed semester-wise."),
+ ("Can I visit before applying?", "Yes. Contact the admission office to arrange a visit.")])}</div></div></section>'''
+page("faq", "Admission and Course FAQs | Jai Bharath", "Answers about courses, eligibility, applications, payment and campus at Jai Bharath.", faqp)
+
+def tel(n): return re.sub(r"[^\d+]", "", n)
+cards = [("Admissions", [ADMIT_TEL, PHONE, LAND], [EMAIL]), ("Arts and Science", ["0484 265 6388"], ["admission@jbasc.ac.in"]),
+         ("Engineering", [ADMIT_TEL, LAND], [EMAIL]), ("Polytechnic", ["+91 81380 82120"], []), ("Social Work and Para Medicals", ["+91 89215 83695"], []),
+         ("WhatsApp", [], [])]
+def ccard(t, phones, mails):
+    inner = "".join(f'<a href="tel:{tel(p)}">{p}</a>' for p in phones) + "".join(f'<a href="mailto:{m}">{m}</a>' for m in mails)
+    if t == "WhatsApp": inner = f'<a href="{WA_L}" target="_blank" rel="noopener">{WA}</a><span style="color:var(--muted);font-size:.9rem">Office hours: [Hours]</span>'
+    return f'<div class="card reveal"><b>{t}</b>{inner}</div>'
+con = phero("Contact us", [("Contact", None)], lead="We are happy to help students and parents choose the right course.",
+            btns=ENQ("Send Enquiry", "primary") + A("Get Directions", MAPS, "light", False) + ENQ("Request a Call Back", "light")) + f'''
+<section class="sec"><div class="wrap">
+ <div class="card reveal" style="display:flex;gap:1.2rem;align-items:center;margin-bottom:22px;background:var(--grad-soft)"><div class="ico" style="margin:0">{I["pin"]}</div><div><b style="font-family:var(--font-head);color:var(--ink)">Address</b><p style="color:var(--text)">{ADDRESS}</p></div><div style="margin-left:auto">{A("Get Directions", MAPS, "ghost", False)}</div></div>
+ <div class="grid g3 contact-cards">{"".join(ccard(*x) for x in cards)}</div>
+</div></section>'''
+page("contact", "Contact Jai Bharath | Arackappady, Perumbavoor", "Address, phone, email, directions and enquiry form for Jai Bharath admissions.", con)
+
+# ================================================================== INSTITUTIONS
+insts = phero("Jai Bharath Group of Educational Institutions", [("Institutions", None)], lead="One group, six places to learn. Choose the institution that matches your goal.") + f'''
+<section class="sec"><div class="wrap"><div class="grid g3">{"".join(f'<a class="card reveal inst-card" href="{h}"><div class="ico">{I[ic]}</div><h3>{t}</h3><span class="link-arrow">Explore {I["arrow"]}</span></a>' for t, h, ic in [
+ ("Engineering and Technology", "/institutions/engineering", "cpu"), ("Arts and Science", "/institutions/arts-and-science", "book"), ("Management Studies", "/institutions/management-studies", "chart"),
+ ("Social Work", "/institutions/social-work", "users"), ("Polytechnic", "/institutions/polytechnic", "gear"), ("Para Medicals", "/institutions/para-medicals", "heart")])}</div></div></section>'''
+page("institutions", "Institutions | Jai Bharath Group, Perumbavoor", "Explore the colleges and schools of Jai Bharath Group of Educational Institutions, Perumbavoor.", insts)
+
+
+GROUP_ICON = {"UG": "book", "PG": "badge", "BTECH": "cpu", "DIP": "gear", "HEALTH": "heart"}
+def course_card(c, label=None):
+    fee = f'<b>{c["fee"]}</b>' if c["feeN"] else '<a href="#enquiry" data-open="enquiry-modal">Request Fee Details</a>'
+    return f"""<article class="ccard reveal">
+ <div class="cc-top"><span class="cc-ico">{I[GROUP_ICON[c["group"]]]}</span><span class="lv">{c["level"]}</span></div>
+ <h3><a href="/courses/{c["slug"]}">{label or c["name"]}</a></h3>
+ <div class="cc-meta"><div><span>Duration</span><b>{c["duration"]}</b></div><div><span>Eligibility</span><b>{c["entry"]}</b></div></div>
+ <div class="cc-fee"><span>Total fee</span>{fee}</div>
+ <div class="acts"><a class="btn btn-ghost btn-sm" href="/courses/{c["slug"]}">View Course</a><a class="btn btn-primary btn-sm" href="/apply">Apply Now</a></div>
+</article>"""
+
+STEPS = '<div class="ig-group reveal"><div class="ig-head"><span class="eyebrow">How to apply</span><span class="mono ig-n">Choose · Apply · Upload · Pay · Verify · Join</span></div><ol class="stepper">' + "".join(
+    f'<li><span class="mono">0{i+1}</span><b>{t}</b><p>{d}</p></li>' for i, (t, d) in enumerate([
+    ("Choose", "Choose your course."), ("Apply", "Fill the online application."), ("Upload", "Upload your documents."),
+    ("Pay", "Complete the payment shown for your application."), ("Verify", "Attend document verification and join.")])) + '</ol></div>'
+
+def inst_page(slug, h1, title, meta, kw, lead, groups, contact, btns, extra=""):
+    total = sum(len(items) for _, items in groups)
+    g = "".join(f'<div class="ig-group"><div class="ig-head"><span class="eyebrow">{lab}</span><span class="mono ig-n">{len(items):02d} programme{"s" if len(items) > 1 else ""}</span></div>'
+                f'<div class="ig-cards">' + "".join(course_card(BY[s_], n) for n, s_ in items) + "</div></div>" for lab, items in groups)
+    panel = f"""<aside class="ipanel reveal"><span class="glow2"></span>
+ <span class="eyebrow">Institution</span><h3>{h1}</h3><p>{lead}</p>
+ <div class="ip-stats"><div><b class="mono">{total:02d}</b><span>programmes</span></div><div><b class="mono">2026–27</b><span>admissions open</span></div></div>
+ <div class="ip-contact"><span class="mono">Admission contact</span>{contact}</div>
+ <div class="ip-btns">{btns}</div></aside>"""
+    body = phero(h1, [("Institutions", "/institutions"), (h1.replace("Jai Bharath ", ""), None)], lead=lead, btns=btns) + f'''
+<section class="sec"><div class="wrap inst-layout">{panel}<div class="ig">{extra}{g}{STEPS}</div></div></section>'''
+    page(f"institutions/{slug}", title, meta, body, kw=kw, active=f"/institutions/{slug}")
+
+def cl(*items):
+    out = ""
+    for x in items:
+        if "@" in x: out += f'<a href="mailto:{x}">{I["mail"]}<span>{x}</span></a>'
+        else: out += f'<a href="tel:{tel(x)}">{I["phone"]}<span>{x}</span></a>'
+    return out
+
+inst_page("engineering", "Jai Bharath College of Management and Engineering Technology", "Jai Bharath College of Management and Engineering Technology, Perumbavoor",
+  "AICTE approved, KTU affiliated engineering college in Perumbavoor offering B.Tech, BBA, BCA, MBA and MCA.", "engineering college in Perumbavoor, B.Tech college Ernakulam",
+  "Approved by AICTE and affiliated to APJ Abdul Kalam Technological University.",
+  [("B.Tech", [("AI and Machine Learning", "btech-ai-ml"), ("Computer Science and Engineering", "btech-computer-science"), ("CSE (Cyber Security)", "btech-cse-cyber-security"),
+     ("CSE (Internet of Things)", "btech-cse-iot"), ("Civil", "btech-civil"), ("Mechanical", "btech-mechanical"), ("Electrical and Electronics", "btech-eee"), ("Electronics and Communication", "btech-ece")]),
+   ("Also offered", [("BBA", "bba-ktu"), ("BCA", "bca-ktu"), ("MBA (Shipping and Logistics Management)", "mba-shipping-logistics"), ("MCA", "mca")])],
+  cl(ADMIT_TEL, LAND, EMAIL), A("Apply Now", "/apply") + A("View Courses", "/courses?inst=Management+and+Engineering+Technology", "ghost"))
+inst_page("arts-and-science", "Jai Bharath Arts and Science College", "Jai Bharath Arts and Science College, Perumbavoor",
+  "Arts and science college in Perumbavoor affiliated to Mahatma Gandhi University, with commerce, management, computing and social science degrees.", "arts and science college in Perumbavoor",
+  "Affiliated to Mahatma Gandhi University, Kottayam. Courses: B.Com, BCA, MCA, B.Sc Computer Science, B.Sc Cyber Forensics and B.Sc Psychology.",
+  [("Courses", [("BBA", "bba-mg-university"), ("B.Com", "bcom"), ("BCA", "bca"), ("B.Sc Computer Science", "bsc-computer-science"), ("B.Sc Cyber Forensics", "bsc-cyber-forensics"),
+     ("B.Sc Psychology", "bsc-psychology"), ("BSW", "bsw"), ("MBA", "mba-mg-university"), ("MSW", "msw")])],
+  cl("+91 75599 99197", "admission@jbasc.ac.in"), A("Apply Now", "/apply") + A("View Courses", "/courses?inst=Arts+and+Science", "ghost"))
+inst_page("management-studies", "Jai Bharath School of Management Studies", "Jai Bharath School of Management Studies | MBA in Perumbavoor",
+  "Management education in Perumbavoor with MBA programmes, projects and career preparation.", "MBA college in Perumbavoor",
+  "Management education that links business concepts with cases, projects, internships and communication practice.",
+  [("Courses", [("MBA", "mba-mg-university")])], cl(ADMIT_TEL, EMAIL), A("Apply for MBA", "/apply") + ENQ("Talk to Admissions"))
+inst_page("social-work", "Jai Bharath School of Social Work", "Jai Bharath School of Social Work, Perumbavoor | BSW, MSW",
+  "Study BSW and MSW with field work and community engagement at Jai Bharath, Perumbavoor.", "social work college Ernakulam, MSW admission Kerala",
+  "Learn social work in the classroom and practise it in the community.",
+  [("Courses", [("BSW", "bsw"), ("MSW", "msw")])], cl("+91 89215 83695"), A("Apply Now", "/apply") + A("View Courses", "/courses?inst=Social+Work", "ghost"))
+inst_page("polytechnic", "Jai Bharath Polytechnic College", "Jai Bharath Polytechnic College, Perumbavoor | Diploma Courses",
+  "Three-year diploma courses after Class 10 at Jai Bharath Polytechnic College, Perumbavoor.", "polytechnic college in Ernakulam, diploma after 10th",
+  "Practical engineering diplomas for students after Class 10.",
+  [("Courses", [("Computer", "diploma-computer-engineering"), ("Mechanical", "diploma-mechanical"), ("Civil", "diploma-civil"), ("Electrical and Electronics", "diploma-eee"),
+     ("Automobile", "diploma-automobile"), ("Cyber Forensics and Information Security", "diploma-cyber-forensics")])],
+  cl("+91 81380 82120"), A("Apply Now", "/apply") + A("View Diplomas", "/courses?level=Polytechnic+Diploma", "ghost"))
+inst_page("para-medicals", "Jai Bharath Institute of Medical Sciences", "Jai Bharath Institute of Medical Sciences, Perumbavoor",
+  "Health education at Jai Bharath, Perumbavoor, including the Diploma in Health Inspector.", "health inspector course Kerala",
+  "Training for students who want to work in public health.",
+  [("Courses", [("Diploma in Health Inspector", "diploma-health-inspector")])], cl("+91 89215 83695"), A("Apply Now", "/apply") + ENQ("Talk to Admissions"))
+
+# ================================================================== ACADEMICS / COMMUNITY / WELFARE / IQAC
+aca = phero("Academics at Jai Bharath", [("Academics", None)], btns=A("View All Courses", "/courses") + A("Apply Now", "/apply", "light")) + f'''
+<section class="sec"><div class="wrap">
+ <div class="reveal"><span class="eyebrow">Programme levels</span><div class="related mt-1" style="grid-template-columns:repeat(4,1fr)">{"".join(f'<a href="/courses?level={q}">{t}<span>{I["arrow"]}</span></a>' for t, q in [("Diploma", "Polytechnic+Diploma"), ("Undergraduate", "Undergraduate"), ("B.Tech", "B.Tech"), ("Postgraduate", "Postgraduate")])}</div></div>
+ <div class="grid g3 mt-3">
+  <div class="card reveal"><div class="ico">{I["book"]}</div><h3>How you learn</h3><p>Lectures, laboratory sessions, seminars, projects, internships and field work, as each course provides.</p></div>
+  <div class="card reveal"><div class="ico">{I["chart"]}</div><h3>Assessment</h3><p>Internal evaluation and university or board examinations, following the rules of each programme.</p></div>
+  <div class="card reveal"><div class="ico">{I["spark"]}</div><h3>Skill training</h3><p>Communication, aptitude, digital skills and add-on programmes on selected degrees.</p></div>
+ </div>
+ <div class="btn-row">{A("View All Courses", "/courses")}{A("Apply Now", "/apply", "ghost")}</div>
+</div></section>'''
+page("academics", "Academics | Courses and Learning at Jai Bharath", "Programmes, teaching methods, assessment and skill training at Jai Bharath, Perumbavoor.", aca)
+
+com = phero("Community", [("Community", None)], lead="Education grows stronger when it serves people. Students are encouraged to take part in community service, awareness campaigns, social work field practice and environmental activity.",
+            btns=ENQ("Join as Alumni", "primary") + A("Contact Us", "/contact", "light")) + f'''
+<section class="sec"><div class="wrap"><div class="grid g3">
+ <div class="card reveal"><div class="ico">{I["heart"]}</div><h3>Service</h3><p>Community service, awareness campaigns, social work field practice and environmental activity.</p></div>
+ <div class="card reveal"><div class="ico">{I["users"]}</div><h3>Alumni</h3><p>Our network of more than 75,000 alumni is part of the Jai Bharath community. Alumni can share experience, mentor students and reconnect with the campus.</p></div>
+ <div class="card reveal"><div class="ico">{I["shield"]}</div><h3>Parents</h3><p>Parents are partners in a student's progress. Contact the institution to discuss attendance, learning and wellbeing.</p></div>
+</div><div class="btn-row">{ENQ("Join as Alumni", "primary")}{A("Contact Us", "/contact", "ghost")}</div></div></section>'''
+page("community", "Community Engagement | Jai Bharath, Perumbavoor", "How Jai Bharath students learn through community service, social work and campus events.", com)
+
+wel = phero("Student Welfare", [("Student Welfare", None)], btns=ENQ("Report a Concern", "primary") + A("View Scholarships", "/scholarships", "light")) + f'''
+<section class="sec"><div class="wrap">
+ {note("Anti-ragging: ragging is banned and punishable by law. Report any incident to the institution at once. National Anti-Ragging Helpline: <a href='tel:18001805522' style='font-weight:700'>1800-180-5522</a>.", warn=True)}
+ <div class="fill mt-2">{"".join(f'<div class="card reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3><p>{d}</p></div>' for t, d, ic in [
+  ("Mentoring", "guidance on studies and career choices.", "users"),
+  ("Anti-ragging", "ragging is banned and punishable by law. Report any incident to the institution at once. National Anti-Ragging Helpline: 1800-180-5522.", "shield"),
+  ("Grievance redressal", "raise academic or campus concerns in writing with the principal's office.", "doc"),
+  ("Safety and respect", "every student has the right to a campus free of harassment and discrimination.", "heart"),
+  ("Scholarships", "help with information on government and institutional scholarship schemes.", "badge")])}</div>
+ <div class="btn-row">{ENQ("Report a Concern", "primary")}{A("View Scholarships", "/scholarships", "ghost")}</div>
+</div></section>'''
+page("student-welfare", "Student Welfare and Support | Jai Bharath", "Mentoring, safety, grievance support and scholarships for Jai Bharath students.", wel)
+
+iqac = phero("Internal Quality Assurance Cell (IQAC)", [("About", "/about"), ("IQAC", None)], lead="The IQAC works to make quality a daily habit across teaching, learning and student services.",
+             btns=ENQ("Give Feedback", "primary")) + f'''
+<section class="sec"><div class="wrap">{head("Focus areas", "Where quality is reviewed")}
+ <div class="fill">{"".join(f'<div class="card reveal"><span class="mono" style="color:var(--sky);font-size:.8rem">0{i+1}</span><h3 style="font-size:1rem;margin-top:.5rem">{t}</h3></div>' for i, t in enumerate(["Curriculum delivery", "Student feedback", "Faculty development", "Academic audit", "Documentation of good practices"]))}</div>
+ <div class="btn-row">{ENQ("Give Feedback", "primary")}</div></div></section>'''
+page("iqac", "IQAC | Internal Quality Assurance at Jai Bharath", "How Jai Bharath reviews and improves teaching, learning and student support.", iqac)
+
+# ================================================================== APPLY / PAY / STATUS
+apply = phero("Online application", [("Admission", "/admissions"), ("Apply Online", None)], lead="Submit your admission application to Jai Bharath online.") + f'''
+<section class="sec"><div class="wrap" style="max-width:900px">
+<form novalidate id="wizard" class="card" style="padding:36px" data-next="/pay-fees">
+ <div class="wizard-steps">{"".join(f'<div class="ws{" on" if i == 0 else ""}"><b>STEP 0{i+1}</b>{t}</div>' for i, t in enumerate(["Personal details", "Academic details", "Course and add-on", "Documents", "Review"]))}</div>
+ <div class="wpanel on"><div class="form">
+  <div class="row2"><div class="field"><label>Full name</label><input name="name" data-label="Full name" required></div><div class="field"><label>Date of birth</label><div class="dob"><select name="dob_d" data-skip required aria-label="Day"><option value="">Day</option>{"".join(f"<option>{d:02d}</option>" for d in range(1, 32))}</select><select name="dob_m" data-skip required aria-label="Month"><option value="">Month</option>{"".join(f"<option>{m}</option>" for m in ["January","February","March","April","May","June","July","August","September","October","November","December"])}</select><select name="dob_y" data-skip required aria-label="Year"><option value="">Year</option>{"".join(f"<option>{y}</option>" for y in range(2012, 1959, -1))}</select></div><input type="hidden" name="dob" data-label="Date of birth"></div></div>
+  <div class="row2"><div class="field"><label>Mobile number</label><input type="tel" name="mobile" data-label="Mobile number" pattern="[0-9+ ]{{10,15}}" required></div><div class="field"><label>Email</label><input type="email" name="email" data-label="Email" required></div></div>
+  <div class="row2"><div class="field"><label>Parent or guardian name</label><input name="guardian" data-label="Parent or guardian"></div><div class="field"><label>Place</label><input name="place" data-label="Place"></div></div>
+ </div><div class="wnav"><span></span><button type="button" class="btn btn-primary" data-next>Continue {I["arrow"]}</button></div></div>
+ <div class="wpanel"><div class="form">
+  <div class="row2"><div class="field"><label>Qualifying examination</label><select name="qual" data-label="Qualifying examination" required><option value="">Select</option><option>SSLC / Class 10</option><option>Plus Two / VHSE</option><option>Diploma</option><option>Bachelor's degree</option><option>Working professional</option></select></div>
+  <div class="field"><label>Board or university</label><input name="board" data-label="Board or university" required></div></div>
+  <div class="row2"><div class="field"><label>Year of passing</label><input name="year" data-label="Year of passing" inputmode="numeric"></div><div class="field"><label>Marks / grade</label><input name="marks" data-label="Marks / grade"></div></div>
+  <div class="field"><label>Entrance score (KEAM, KMAT, CMAT or CAT, if applicable)</label><input name="entrance" data-label="Entrance score"></div>
+ </div><div class="wnav"><button type="button" class="btn btn-ghost" data-prev>Back</button><button type="button" class="btn btn-primary" data-next>Continue {I["arrow"]}</button></div></div>
+ <div class="wpanel"><div class="form">
+  <div class="field"><label>Course</label><select name="course" data-label="Course" required><option value="">Select a course</option>{COURSE_OPTIONS}</select></div>
+  <div class="field"><label>Add-on (where offered)</label><select name="addon" data-label="Add-on"><option value="">No add-on</option>{"".join(f"<option>{x}</option>" for x in ["Aviation and Travel with Hospitality", "Aviation and Travel with Logistics", "Logistics, Supply Chain and Warehouse Management", "ACCA (9-paper exemption pathway)", "Data Science, AI and ML with Generative AI", "Ethical Hacking and Cyber Security with CCNA", "AI-Enabled Ethical Hacking", "Cyber Security and Forensics", "Hospital Administration"])}</select></div>
+ </div><div class="wnav"><button type="button" class="btn btn-ghost" data-prev>Back</button><button type="button" class="btn btn-primary" data-next>Continue {I["arrow"]}</button></div></div>
+ <div class="wpanel"><div class="form">
+  <p>Documents: SSLC certificate, qualifying examination mark lists, transfer certificate, conduct certificate, identity proof, passport size photographs and category certificates where applicable.</p>
+  <div class="field"><label>Upload documents</label><label class="upload"><input type="file" name="docs" data-label="Documents" multiple accept=".pdf,.jpg,.jpeg,.png"><span class="up-btn">{I["doc"]} Choose files</span><span class="up-name">No file chosen</span></label></div>
+  <div class="field"><label>Passport size photograph</label><label class="upload"><input type="file" name="photo" data-label="Photograph" accept=".jpg,.jpeg,.png"><span class="up-btn">{I["image"]} Choose photo</span><span class="up-name">No file chosen</span></label></div>
+ </div><div class="wnav"><button type="button" class="btn btn-ghost" data-prev>Back</button><button type="button" class="btn btn-primary" data-next>Review {I["arrow"]}</button></div></div>
+ <div class="wpanel"><div class="review"><h3 style="margin-bottom:1rem">Review your application</h3><dl id="review-out"></dl></div>
+  <label class="check mt-2"><input type="checkbox" id="declare" required><span>I confirm that the details given are true, and I accept the <a href="/terms" style="color:var(--navy);font-weight:600">Terms</a>, <a href="/privacy-policy" style="color:var(--navy);font-weight:600">Privacy Policy</a> and <a href="/refund-policy" style="color:var(--navy);font-weight:600">Refund Policy</a>.</span></label>
+  <div class="wnav"><button type="button" class="btn btn-ghost" data-prev>Back</button><button type="submit" class="btn btn-primary">Submit and Continue {I["arrow"]}</button></div></div>
+</form>
+{note(FEE_NOTE)}
+</div></section>'''
+page("apply", "Apply Online | Jai Bharath Admissions", "Submit your admission application to Jai Bharath online.", apply, enquiry=False, active="/admissions")
+
+pay = phero("Pay your fee", [("Admission", "/admissions"), ("Pay Fees", None)], lead="Secure online fee payment for Jai Bharath students.") + f'''
+<section class="sec"><div class="wrap" style="max-width:720px">
+<form novalidate id="payform" class="card" style="padding:36px" data-next="/payment/success">
+ <div class="form">
+  <div class="field"><label>Application or admission number</label><input id="appno" name="appno" required placeholder="Enter your application or admission number"></div>
+  <button type="button" id="pay-lookup" class="btn btn-ghost">Continue</button>
+  <div id="pay-details" hidden>
+   <p style="margin-bottom:1rem">Check your name, course, fee head and amount.</p>
+   <div class="table-wrap"><table class="data" style="min-width:0"><tbody>
+    <tr><td>Reference</td><td class="num" id="pay-ref"></td></tr><tr><td>Name</td><td>—</td></tr><tr><td>Course</td><td>—</td></tr><tr><td>Fee head</td><td>—</td></tr><tr><td>Amount</td><td class="total">—</td></tr></tbody></table></div>
+   <p class="mt-1">Pay by UPI, debit card, credit card or net banking.</p>
+   <div class="pills mt-1"><span class="pill">UPI</span><span class="pill">Debit card</span><span class="pill">Credit card</span><span class="pill">Net banking</span></div>
+   <button type="submit" class="btn btn-primary mt-2">{I["shield"]} Pay Securely</button>
+  </div>
+ </div>
+</form>
+{note("Payment alone does not guarantee admission. Admission is confirmed after eligibility and document verification.")}
+</div></section>'''
+page("pay-fees", "Pay Fees Online | Jai Bharath", "Secure online fee payment for Jai Bharath students.", pay, noindex=True, enquiry=False)
+
+ok = f'''<section class="sec"><div class="wrap"><div class="status reveal"><div class="badge ok">{I["check"]}</div><h1 style="font-size:2.4rem">Payment received</h1>
+<p class="mt-1">Thank you. Save your receipt and transaction ID. Admission is confirmed after eligibility and document verification.</p>
+<div class="btn-row" style="justify-content:center"><a class="btn btn-primary" href="#" data-toast="Your receipt download will start here once payments are connected.">Download Receipt</a>{A("Back to Home", "/", "ghost")}</div></div></div></section>'''
+page("payment/success", "Payment Successful | Jai Bharath", "Payment confirmation.", ok, noindex=True, enquiry=False, active="/pay-fees")
+bad = f'''<section class="sec"><div class="wrap"><div class="status reveal"><div class="badge bad">{I["x"]}</div><h1 style="font-size:2.4rem">Your payment was not completed</h1>
+<p class="mt-1">If money has left your account, do not pay again yet. Contact us with the transaction ID.</p>
+<div class="btn-row" style="justify-content:center">{A("Try Again", "/pay-fees")}{A("Contact Support", "/contact", "ghost")}</div></div></div></section>'''
+page("payment/failed", "Payment Not Completed | Jai Bharath", "Payment help.", bad, noindex=True, enquiry=False, active="/pay-fees")
+
+# ================================================================== LEGAL
+def pcards(items):
+    return "".join(f'<div class="pcard reveal"><span class="mono pn">0{i+1}</span><p>{x}</p></div>' for i, x in enumerate(items))
+
+def legal(path, h1, title, meta, blocks):
+    body = phero(h1, [(h1[0].upper() + h1[1:], None)]) + f'<section class="sec"><div class="wrap"><div class="fill policy">{blocks}</div></div></section>'
+    page(path, title, meta, body, enquiry=False)
+
+legal("privacy-policy", "Privacy policy", "Privacy Policy | Jai Bharath", "How Jai Bharath collects, uses and protects personal information.", "".join(f'<div class="pcard reveal"><span class="mono pn">0{i+1}</span><h3>{a}</h3><p>{b}</p></div>' for i, (a, b) in enumerate([
+ ("What we collect", "Details you enter in forms, documents you upload and basic website usage data."),
+ ("Why", "Enquiries, admission processing, payments, student services and communication."),
+ ("Payments", "Card, UPI and banking details are processed by our payment gateway provider."),
+ ("Sharing", "Only with universities, boards, authorities and service providers as needed, or where the law requires. We do not sell personal data."),
+ ("Children", "Applicants under 18 need a parent or guardian's consent."),
+ ("Retention and security", "Data is kept only as long as needed for these purposes or by law, with reasonable safeguards."),
+ ("Your choices", f'Write to <a href="mailto:{EMAIL}" style="color:var(--navy);font-weight:600">{EMAIL}</a> to see, correct or delete your information, or to withdraw consent.')])))
+legal("terms", "Terms and conditions", "Terms and Conditions | Jai Bharath", "Terms for using the Jai Bharath website, applications and payments.", pcards([
+ "Information submitted must be true and complete.", "Admission depends on eligibility, seats, verification and university or board rules.",
+ "Payment alone does not guarantee admission.", "Courses, syllabi and fees may change as authorities or the institution notify.",
+ "Website content may not be copied or reused without permission.", "Courts in Ernakulam district have jurisdiction."]))
+legal("refund-policy", "Refund and cancellation", "Refund and Cancellation Policy | Jai Bharath", "How to cancel an admission and request a fee refund.", pcards([
+ "Send a written cancellation request with your application number and receipt.",
+ "Refunds follow the university, regulator and government rules in force on the date of the request.",
+ "Deductions apply only as those rules and the published fee terms permit.",
+ "Duplicate or excess payments are returned to the original payment method after verification."]) +
+ f'<div class="pcard help reveal"><span class="mono pn">help</span><p>For help, write to <a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a> or call <a href="tel:{ADMIT_TEL_L}" style="color:#fff;font-weight:600">{ADMIT_TEL}</a>.</p></div>')
+
+# ================================================================== RENDER
+def rel_links(doc, path):
+    depth = 0 if path == "" else path.count("/") + 1
+    pre = "../" * depth
+    def fix(m):
+        attr, url = m.group(1), m.group(2)
+        mm = re.match(r"([^?#]*)(.*)", url); p, rest = mm.group(1), mm.group(2)
+        if p.startswith("assets/"): target = pre + p
+        elif p == "": target = pre + "index.html"
+        else: target = pre + p.rstrip("/") + "/index.html"
+        return f'{attr}="{target}{rest}"'
+    return re.sub(r'(href|src|data-next)="/([^"]*)"', fix, doc)
+
+def render(p):
+    course_js = ""
+    if p["head_extra"] == "FINDER":
+        data = [dict(slug=c["slug"], name=c["name"], level=c["level"], duration=c["duration"], entry=c["entry"], inst=c["inst"], fee=c["fee"],
+                     feeN=c["feeN"], durN=c["durN"], f=c["f"], url="/courses/" + c["slug"], icon=I[{"UG": "book", "PG": "badge", "BTECH": "cpu", "DIP": "gear", "HEALTH": "heart"}[c["group"]]],
+                     keywords=" ".join(filter(None, [c.get("kw", ""), c.get("answer", ""), c.get("careers", ""), c.get("study", ""), c.get("h1", "")]))) for c in COURSES]
+        course_js = f'<script>window.JB_COURSES={json.dumps(data, ensure_ascii=False)};window.JB_APPLY="/apply";</script>'
+    robots = '<meta name="robots" content="noindex">' if p["noindex"] else ""
+    canon = f'<link rel="canonical" href="https://www.jaibharathengg.com{p["canonical"] or "/" + p["path"]}">'
+    kw = f'<meta name="keywords" content="{esc(p["kw"])}">' if p["kw"] else ""
+    doc = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(p["title"])}</title>
+<meta name="description" content="{esc(p["meta"])}">
+{kw}{robots}{canon}
+<meta property="og:title" content="{esc(p["title"])}"><meta property="og:description" content="{esc(p["meta"])}"><meta property="og:type" content="website">
+<meta name="theme-color" content="#000F33">
+<link rel="icon" href="/assets/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css?v={VER}">
+</head>
+<body>
+{header(p["active"])}
+<main id="main">
+{p["body"]}
+{ENQUIRY_SECTION if p["enquiry"] else ""}
+</main>
+{FOOTER}
+{course_js}
+<script src="/assets/js/main.js?v={VER}"></script>
+</body>
+</html>'''
+    doc = rel_links(doc, p["path"])
+    # JS data urls (inside JSON) are absolute — fix them for the finder page
+    if course_js:
+        pre = "../" * (p["path"].count("/") + 1)
+        doc = re.sub(r'"url": "/courses/([^"]+)"', lambda m: f'"url": "{pre}courses/{m.group(1)}/index.html"', doc)
+        doc = doc.replace('window.JB_APPLY="/apply"', f'window.JB_APPLY="{pre}apply/index.html"')
+    out = os.path.join(ROOT, p["path"], "index.html")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w", encoding="utf-8").write(doc)
+
+for p in PAGES: render(p)
+print(f"Built {len(PAGES)} pages into {ROOT}")

@@ -1,0 +1,362 @@
+/* Jai Bharath — site interactions (vanilla JS, no dependencies) */
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* ---------- Mobile nav ---------- */
+  const burger = $('.burger'), nav = $('.nav');
+  if (burger) burger.addEventListener('click', () => {
+    nav.classList.toggle('open');
+    nav.style.top = $('.header').getBoundingClientRect().bottom + 'px';
+    burger.setAttribute('aria-expanded', nav.classList.contains('open'));
+  });
+  $$('.nav > li > button').forEach(b => b.addEventListener('click', () => {
+    if (window.innerWidth <= 1240) b.parentElement.classList.toggle('exp');
+  }));
+
+  /* ---------- Toast ---------- */
+  const toast = $('#toast');
+  function showToast(msg) {
+    if (!toast) return;
+    $('span', toast).textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toast.classList.remove('show'), 4200);
+  }
+  window.jbToast = showToast;
+
+  /* ---------- Website-built controls (no native dropdowns, pickers or bubbles) ---------- */
+  $$('form').forEach(f => f.noValidate = true);
+  const CHEV = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 4.5 3 3 3-3"/></svg>';
+  const openSelects = new Set();
+  function enhanceSelect(sel) {
+    if (sel.closest('.cselect')) return;
+    const wrap = document.createElement('div'); wrap.className = 'cselect';
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
+    sel.tabIndex = -1;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cs-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    const list = document.createElement('ul'); list.className = 'cs-list'; list.setAttribute('role', 'listbox');
+    wrap.append(btn, list);
+    let act = -1;
+    const opts = () => Array.from(sel.options);
+    function paint() {
+      const o = sel.options[sel.selectedIndex];
+      btn.innerHTML = `<span>${o ? o.text : ''}</span>${CHEV}`;
+      btn.classList.toggle('ph', !sel.value);
+      list.innerHTML = opts().map((o, i) => `<li role="option" data-i="${i}" class="${o.value === '' ? 'ph ' : ''}${i === sel.selectedIndex ? 'sel' : ''}" aria-selected="${i === sel.selectedIndex}">${o.text}</li>`).join('');
+    }
+    function open() {
+      openSelects.forEach(c => c !== close && c());
+      const r = btn.getBoundingClientRect();
+      wrap.classList.toggle('up', innerHeight - r.bottom < 280 && r.top > 300);
+      wrap.classList.add('open'); openSelects.add(close);
+      act = sel.selectedIndex; mark();
+      const s = list.querySelector('.sel'); if (s) list.scrollTop = s.offsetTop - 80;
+    }
+    function close() { wrap.classList.remove('open'); openSelects.delete(close); }
+    function mark() { $$('li', list).forEach((li, i) => li.classList.toggle('act', i === act)); const a = list.children[act]; if (a) a.scrollIntoView({ block: 'nearest' }); }
+    function pick(i) {
+      sel.selectedIndex = i; paint(); close(); btn.focus();
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    btn.addEventListener('click', () => wrap.classList.contains('open') ? close() : open());
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pick(+li.dataset.i); });
+    btn.addEventListener('keydown', e => {
+      const n = sel.options.length, isOpen = wrap.classList.contains('open');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); if (!isOpen) { open(); return; }
+        act = Math.max(0, Math.min(n - 1, act + (e.key === 'ArrowDown' ? 1 : -1))); mark();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); isOpen && act > -1 ? pick(act) : open();
+      } else if (e.key === 'Escape' || e.key === 'Tab') close();
+      else if (e.key.length === 1) {  // type-ahead
+        const k = e.key.toLowerCase(), i = opts().findIndex((o, j) => j > act && o.text.toLowerCase().startsWith(k));
+        const j = i > -1 ? i : opts().findIndex(o => o.text.toLowerCase().startsWith(k));
+        if (j > -1) { if (!isOpen) open(); act = j; mark(); }
+      }
+    });
+    sel.addEventListener('jb:sync', paint);
+    paint();
+  }
+  $$('select').forEach(enhanceSelect);
+  document.addEventListener('click', e => { if (!e.target.closest('.cselect')) openSelects.forEach(c => c()); });
+  $$('form').forEach(f => f.addEventListener('reset', () => setTimeout(() => {
+    $$('select', f).forEach(s => s.dispatchEvent(new Event('jb:sync')));
+    $$('.up-name', f).forEach(n => n.textContent = 'No file chosen');
+    $$('.invalid', f).forEach(clearErr);
+  })));
+
+  // file pickers
+  $$('.upload input[type=file]').forEach(inp => inp.addEventListener('change', () => {
+    const n = Array.from(inp.files).map(f => f.name);
+    $('.up-name', inp.closest('.upload')).textContent = n.length ? n.join(', ') : 'No file chosen';
+  }));
+
+  // date of birth (day / month / year)
+  $$('.dob').forEach(d => d.addEventListener('change', () => {
+    const v = $$('select', d).map(s => s.value);
+    d.parentElement.querySelector('input[name=dob]').value = v.every(Boolean) ? v.join(' ') : '';
+  }));
+
+  // inline validation
+  const MSG = { required: 'Please fill in this field.', choose: 'Please choose an option.', pattern: 'Please enter a valid mobile number.', email: 'Please enter a valid email address.', check: 'Please confirm to continue.' };
+  function holder(el) { return el.closest('.field') || el.closest('.check') || el.parentElement; }
+  function clearErr(h) { h.classList.remove('invalid'); const e = h.querySelector('.err'); if (e) e.remove(); }
+  function problem(el) {
+    if (el.type === 'hidden' || el.disabled) return '';
+    const v = (el.value || '').trim();
+    if (el.type === 'checkbox') return el.required && !el.checked ? MSG.check : '';
+    if (el.required && !v) return el.tagName === 'SELECT' ? MSG.choose : MSG.required;
+    if (v && el.pattern && !new RegExp('^(?:' + el.pattern + ')$').test(v)) return MSG.pattern;
+    if (v && el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return MSG.email;
+    return '';
+  }
+  function validate(scope) {
+    let first = null;
+    const seen = new Set();
+    $$('input,select,textarea', scope).forEach(el => {
+      const h = holder(el), msg = problem(el);
+      if (!seen.has(h)) { clearErr(h); seen.add(h); }
+      if (msg && !h.classList.contains('invalid')) {
+        h.classList.add('invalid'); h.insertAdjacentHTML('beforeend', `<small class="err">${msg}</small>`);
+        if (!first) first = el;
+      }
+    });
+    if (first) {
+      const f = first.tagName === 'SELECT' ? first.closest('.cselect').querySelector('.cs-btn') : first;
+      f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    return !first;
+  }
+  document.addEventListener('input', e => { const h = e.target.closest && e.target.closest('.invalid'); if (h && !problem(e.target)) clearErr(h); });
+  document.addEventListener('change', e => { const h = e.target.closest && e.target.closest('.invalid'); if (h && !problem(e.target)) clearErr(h); });
+  window.jbValidate = validate;
+
+  /* ---------- Modals ---------- */
+  function openModal(id) { const m = $('#' + id); if (m) { m.classList.add('open'); document.body.style.overflow = 'hidden'; } }
+  function closeModal(m) { m.classList.remove('open'); document.body.style.overflow = ''; }
+  document.addEventListener('click', e => { const el = e.target.closest('[data-open]'); if (el) { e.preventDefault(); openModal(el.dataset.open); } });
+  $$('.modal').forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.modal-close')) closeModal(m); });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.modal.open').forEach(closeModal); });
+
+  /* ---------- Forms (front-end only, not connected to a server yet) ---------- */
+  $$('form[data-enquiry]').forEach(f => f.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!validate(f)) return;
+    showToast(f.dataset.enquiry || 'Thank you. Our admissions team will call you.');
+    f.reset();
+    const m = f.closest('.modal'); if (m) closeModal(m);
+  }));
+  $$('[data-toast]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); showToast(el.dataset.toast); }));
+
+  /* ---------- Reveal + counters ---------- */
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add('in');
+    $$('[data-count]', en.target).forEach(countUp);
+    if (en.target.dataset.count) countUp(en.target);
+    io.unobserve(en.target);
+  }), { threshold: .12 });
+  $$('.reveal').forEach(el => io.observe(el));
+  function countUp(el) {
+    if (el.dataset.done) return; el.dataset.done = 1;
+    const end = +el.dataset.count, suf = el.dataset.suffix || '', t0 = performance.now(), d = 1600;
+    (function f(t) {
+      const p = Math.min((t - t0) / d, 1), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      el.textContent = v.toLocaleString('en-IN') + suf;
+      if (p < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+
+  /* ---------- Gallery tabs ---------- */
+  $$('[data-tabs]').forEach(wrap => {
+    const tabs = $$('.tab', wrap), tiles = $$('.gtile', wrap.nextElementSibling || document);
+    tabs.forEach(t => t.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.toggle('on', x === t));
+      const k = t.dataset.k;
+      tiles.forEach(g => g.classList.toggle('hide', k !== 'all' && g.dataset.k !== k));
+    }));
+  });
+
+  /* ---------- Apply wizard ---------- */
+  const wiz = $('#wizard');
+  if (wiz) {
+    const panels = $$('.wpanel', wiz), steps = $$('.ws', wiz);
+    let i = 0;
+    const go = n => {
+      i = n;
+      panels.forEach((p, k) => p.classList.toggle('on', k === i));
+      steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('done', k < i); });
+      if (i === panels.length - 1) {
+        const out = $('#review-out'); out.innerHTML = '';
+        $$('input,select,textarea', wiz).forEach(el => {
+          if (!el.name || el.type === 'checkbox' || el.hasAttribute('data-skip')) return;
+          const v = el.type === 'file' ? Array.from(el.files).map(f => f.name).join(', ') : el.value;
+          out.insertAdjacentHTML('beforeend', `<dt>${el.dataset.label || el.name}</dt><dd>${v ? v.replace(/</g, '&lt;') : '—'}</dd>`);
+        });
+      }
+      wiz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    $$('[data-next]', wiz).forEach(b => b.addEventListener('click', () => {
+      if (!validate(panels[i])) return;
+      go(i + 1);
+    }));
+    $$('[data-prev]', wiz).forEach(b => b.addEventListener('click', () => go(i - 1)));
+    wiz.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!validate($('#declare').closest('.check'))) return;
+      showToast('Application saved. Continue to fee payment.');
+      setTimeout(() => location.href = wiz.dataset.next, 1400);
+    });
+  }
+
+  /* ---------- Pay fees ---------- */
+  const pay = $('#payform');
+  if (pay) {
+    $('#pay-lookup').addEventListener('click', () => {
+      const n = $('#appno'); if (!validate(n.closest('.field'))) return;
+      $('#pay-details').hidden = false; $('#pay-ref').textContent = n.value;
+    });
+    pay.addEventListener('submit', e => {
+      e.preventDefault();
+      showToast('Redirecting to the secure payment gateway…');
+      setTimeout(() => location.href = pay.dataset.next, 1400);
+    });
+  }
+
+  /* ---------- Course finder ---------- */
+  const finder = $('#finder');
+  if (finder && window.JB_COURSES) initFinder();
+
+  function initFinder() {
+    const C = window.JB_COURSES;
+    const grid = $('#ccards'), table = $('#ctable tbody'), count = $('#count'), chips = $('#chips'), empty = $('#empty');
+    const q = $('#q'), sort = $('#sort');
+    const compare = new Set();
+    let view = 'grid';
+
+    // preset from URL (?level=..., ?q=...)
+    const params = new URLSearchParams(location.search);
+    ['qual', 'level', 'area', 'inst', 'uni', 'dur', 'fee', 'addon'].forEach(k => {
+      const v = params.get(k); if (!v) return;
+      $$(`input[name="${k}"]`).forEach(i => { if (i.value === v) i.checked = true; });
+    });
+    if (params.get('q')) q.value = params.get('q');
+
+    const checked = name => $$(`input[name="${name}"]:checked`).map(i => i.value);
+    const match = (c) => {
+      const s = q.value.trim().toLowerCase();
+      if (s && !(c.name + ' ' + c.keywords).toLowerCase().includes(s)) return false;
+      for (const k of ['qual', 'level', 'area', 'inst', 'uni', 'dur', 'fee', 'addon']) {
+        const sel = checked(k);
+        if (sel.length && !sel.some(v => (c.f[k] || []).includes(v))) return false;
+      }
+      return true;
+    };
+
+    function render() {
+      let list = C.filter(match);
+      const s = sort.value;
+      if (s === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+      if (s === 'duration') list.sort((a, b) => (a.durN || 99) - (b.durN || 99));
+      if (s === 'fee') list.sort((a, b) => (a.feeN || 1e9) - (b.feeN || 1e9));
+      count.textContent = `${list.length} course${list.length === 1 ? '' : 's'} found`;
+      empty.style.display = list.length ? 'none' : 'block';
+      grid.style.display = list.length && view === 'grid' ? '' : 'none';
+      $('#ctable').style.display = list.length && view === 'table' ? '' : 'none';
+      grid.innerHTML = list.map(c => `
+        <article class="ccard">
+          <div class="cc-top"><span class="cc-ico">${c.icon}</span><span class="lv">${c.level}</span><span class="cc-id">#${String(C.indexOf(c) + 1).padStart(2, '0')}</span></div>
+          <h3><a href="${c.url}">${c.name}</a></h3>
+          <div class="cc-meta">
+            <div><span>Duration</span><b>${c.duration}</b></div>
+            <div><span>Eligibility</span><b>${c.entry}</b></div>
+            <div class="w"><span>Institution</span><b>${c.inst}</b></div>
+          </div>
+          <div class="cc-fee"><span>Total fee</span>${c.feeN ? `<b>${c.fee}</b>` : `<a href="#enquiry" data-open="enquiry-modal">Request Fee Details</a>`}</div>
+          <div class="acts">
+            <a class="btn btn-ghost btn-sm" href="${c.url}">View Course</a>
+            <a class="btn btn-primary btn-sm" href="${window.JB_APPLY}">Apply Now</a>
+            <label class="cmp"><input type="checkbox" data-cmp="${c.slug}" ${compare.has(c.slug) ? 'checked' : ''}><span>Compare</span></label>
+          </div>
+        </article>`).join('');
+      table.innerHTML = list.map(c => `<tr><td><b><a href="${c.url}">${c.name}</a></b></td><td>${c.level}</td><td>${c.duration}</td><td>${c.entry}</td><td>${c.inst}</td><td class="num">${c.fee}</td></tr>`).join('');
+      // chips
+      const ch = [];
+      $$('.fpills input:checked').forEach(i => ch.push(`<button class="chip" data-un="${i.name}|${i.value}">${i.value} ✕</button>`));
+      if (q.value.trim()) ch.unshift(`<button class="chip" data-un="q|">“${q.value.trim().replace(/</g, '&lt;')}” ✕</button>`);
+      if (ch.length) ch.push('<button class="chip clear" data-clear>Clear All</button>');
+      chips.innerHTML = ch.join('');
+      $$('.fpill').forEach(p => { const n = $$('input:checked', p).length; $('.fp-n', p).textContent = n || ''; p.classList.toggle('has', n > 0); });
+    }
+
+    finder.addEventListener('change', e => {
+      if (e.target.matches('[data-cmp]')) {
+        const id = e.target.dataset.cmp;
+        if (e.target.checked) {
+          if (compare.size >= 3) { e.target.checked = false; showToast('You can compare up to three courses.'); return; }
+          compare.add(id);
+        } else compare.delete(id);
+        updCompare(); return;
+      }
+      render();
+    });
+    q.addEventListener('input', render);
+    sort.addEventListener('change', render);
+    chips.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-clear')) clearAll();
+      else {
+        const [n, v] = b.dataset.un.split('|');
+        if (n === 'q') q.value = '';
+        else $$(`input[name="${n}"]`).forEach(i => { if (i.value === v) i.checked = false; });
+      }
+      render();
+    });
+    function clearAll() { q.value = ''; $$('.fpills input').forEach(i => i.checked = false); render(); }
+    $$('[data-clear-all]').forEach(b => b.addEventListener('click', clearAll));
+    $$('[data-view]').forEach(b => b.addEventListener('click', () => {
+      view = b.dataset.view; $$('[data-view]').forEach(x => x.classList.toggle('on', x === b)); render();
+    }));
+    // filter pills (website-built popovers)
+    const pills = $$('.fpill');
+    const closePills = except => pills.forEach(p => p !== except && p.classList.remove('open'));
+    pills.forEach(p => {
+      $('.fp-btn', p).addEventListener('click', () => {
+        const o = !p.classList.contains('open'); closePills(p); p.classList.toggle('open', o);
+        if (o) { const r = $('.fp-btn', p).getBoundingClientRect(); p.classList.toggle('right', r.left + 300 > innerWidth); }
+      });
+      $('.fp-clear', p).addEventListener('click', () => { $$('input', p).forEach(i => i.checked = false); render(); });
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.fpill')) closePills(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closePills();
+      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+    });
+    // pathway cards set the qualification filter
+    $$('.path[data-qual]').forEach(b => b.addEventListener('click', () => {
+      $$('input[name="qual"]').forEach(i => i.checked = i.value === b.dataset.qual);
+      render(); $('#finder-sec').scrollIntoView({ behavior: 'smooth' });
+    }));
+
+    const bar = $('#compare-bar');
+    function updCompare() {
+      bar.classList.toggle('show', compare.size > 0);
+      $('span', bar).textContent = `${compare.size} of 3 selected to compare`;
+    }
+    $('#do-compare').addEventListener('click', () => {
+      const list = C.filter(c => compare.has(c.slug));
+      if (list.length < 2) { showToast('Select at least two courses to compare.'); return; }
+      const rows = [['Level', 'level'], ['Duration', 'duration'], ['Entry', 'entry'], ['Institution', 'inst'], ['Total fee', 'fee']];
+      $('#compare-out').innerHTML = `<div class="table-wrap"><table class="data"><thead><tr><th></th>${list.map(c => `<th>${c.name}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td>${list.map(c => `<td>${c[r[1]]}</td>`).join('')}</tr>`).join('')}<tr><td></td>${list.map(c => `<td><a class="btn btn-ghost btn-sm" href="${c.url}">View Course</a></td>`).join('')}</tr></tbody></table></div>`;
+      openModal('compare-modal');
+    });
+    $('#clear-compare').addEventListener('click', () => { compare.clear(); $$('[data-cmp]').forEach(i => i.checked = false); updCompare(); });
+    render();
+  }
+})();
