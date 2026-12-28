@@ -878,6 +878,16 @@ _pl = SITE["placements"]
 PLACE_PARTNERS = partners_section(C2.render(next(b for h, b in _pl.sections if h == "Our Placement Partners")), "sec alt")
 _pl.sections = [x for x in _pl.sections if x[0] != "Our Placement Partners"]
 EMP = ["Aabasoft", "Spider Technosoft", "CAFS", "Neural Networks", "Meeker India Energies", "Tata 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation Bangalore", "Vandhebharath Express"]
+TOP = [("Reliance Retail", "reliance-retail", [("Sreehari Sabu", "sreehari-sabu"), ("Alith Kumar D", "alith-kumar"), ("Mohammed Faris K.C", "mohammed-faris"), ("Nithin Krishna P.A", "nithin-krishna"), ("Hrithik K.V", "hrithik")]),
+       ("Tata Consultancy Services", "tcs", [("Sneha P.R", "sneha"), ("Anusree P.A", "anusree"), ("Sandra Nelson", "sandra-nelson")]),
+       ("EY", "ey", [("Vinayak", "vinayak"), ("Tiya Thomas Mani", "tiya-thomas-mani"), ("Sreelekshmi K.U", "sreelekshmi")]),
+       ("HCLTech", "hcltech", [("Nithin Krishna P.A", "nithin-krishna"), ("Bhadra Shashidharan", "bhadra-shashidharan"), ("Anjusha P.C", "anjusha")]),
+       ("Aditya Birla Lifestyle Brands", "aditya-birla-lifestyle", [("Krishna Priya Rajeev", "krishna-priya-rajeev"), ("Mrudhula Mohan E", "mrudhula-mohan"), ("Anagha M", "anagha"), ("Sona T.G", "sona"), ("Jinsiya", "jinsiya"), ("Thejin Kannipoyil", "thejin-kannipoyil")])]
+TOP_PLACED = f'''
+<section class="sec alt" id="top-placements"><div class="wrap">
+ {head("MBA 2023–25 batch", "Our top placements")}
+ <div class="placed">{"".join(f'<article class="pcard reveal{" full" if len(w) > 3 else ""}"><h3 class="pco"><img src="/assets/img/logos/{lg}.webp" alt="{co}" loading="lazy" decoding="async"></h3><ul>' + "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="314" height="314" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w) + "</ul></article>" for co, lg, w in TOP)}</div>
+</div></section>'''
 plc = phero("Placements and career support", [("Placements", None)], lead="We connect learning with work. With 400+ placement associates, students get opportunities to meet employers and prepare for selection.",
             btns=ENQ("Recruit With Us", "primary") + ENQ("Talk to the Placement Cell", "light")) + f'''
 <section class="sec"><div class="wrap">
@@ -893,7 +903,7 @@ plc = phero("Placements and career support", [("Placements", None)], lead="We co
  </div>
  <div class="grid g4 mt-3">{"".join(f'<div class="card-dark reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3></div>' for t, ic in [("E-Resume", "doc"), ("Job Fitment Analysis", "chart"), ("AI Internship Finder", "search"), ("AI Job Portal", "cpu")])}</div>
  <p class="mt-2 reveal">Digital career tools: E-Resume, Job Fitment Analysis, AI Internship Finder and AI Job Portal, with 250+ career mentors.</p>
-</div></section>
+</div></section>{TOP_PLACED}
 <section class="sec"><div class="wrap">
  {head("Alumni at work", "Where our graduates have worked")}
  <div class="reveal">{marquee(EMP)}</div>
