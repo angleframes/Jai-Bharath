@@ -625,7 +625,7 @@ def explorer():
     tabs = "".join(f'<button type="button" class="tab{" on" if i == 0 else ""}" data-g="{g[0]}">{g[1]}<em>{sum(1 for u in COMBO if COMBO[u][0] == g[0])}</em></button>' for i, g in enumerate(GROUPS))
     return f'''<section class="sec alt" id="addons"><div class="wrap" id="explore">
  <div class="hsplit"><div><span class="eyebrow">Add-on programmes</span><h2>{len(COMBO)} degree and diploma routes with an add-on</h2></div>
- <div><p>Pick your main course, then open the add-on that fits your goal. Every route has its own page.</p><div class="searchbar xsearch">{I["search"]}<input id="xq" type="text" autocomplete="off" placeholder="Search add-ons: CNC, cloud, aviation, CMA" aria-label="Search add-on programmes"></div></div></div>
+ <div><p>Pick your main course, then open the add-on that fits your goal.</p><div class="searchbar xsearch">{I["search"]}<input id="xq" type="text" autocomplete="off" placeholder="Search add-ons: CNC, cloud, aviation, CMA" aria-label="Search add-on programmes"></div></div></div>
  <div class="tabs xtabs">{tabs}</div>
  <div class="xgrid">{"".join(combo_card(u, C2.addon_name(u)) for u in COMBO)}</div>
  <p class="xempty" hidden>No add-on matches this search. Try another word or talk to our admissions team.</p>
@@ -737,7 +737,7 @@ def course_page(slug, new=None, c=None):
     if new:
         body = []
         for h, bl in new.sections:
-            if C2.kind(bl) == "faq" or (h.lower().startswith(("faq", "frequently")) and len(bl) < 3):
+            if C2.kind(bl) == "faq" or (h.lower().startswith(("faq", "frequently", "more questions")) and len(bl) < 3):
                 for t in C2.tokens(bl):
                     if t[0] == "q": add_faq(t[1], t[2])
                 left = [b for b in bl if C2.tokens([b])[0][0] != "q"]
@@ -757,7 +757,7 @@ def course_page(slug, new=None, c=None):
     if old[1]: add("Why choose it, careers and higher study", old[1])
     if slug in PATHWAYS: add("Choose your pathway", pathway_cards(PATHWAYS[slug]))
     rel = C2.combos_for(slug) if not combo else []
-    if rel: add("Add-on combinations", f'<p>Each add-on route has its own page with the curriculum, hours and career paths.</p><div class="xgrid in">{"".join(combo_card(u, C2.addon_name(u)) for u in rel)}</div>')
+    if rel: add("Add-on combinations", f'<div class="xgrid in">{"".join(combo_card(u, C2.addon_name(u)) for u in rel)}</div>')
     if old[2]: add("Fees", old[2])
     elif not combo: add("Fees", f'<p>Admissions can share the present fee details for this programme.</p><div class="btn-row">{ENQ("Request Fee Details", "primary")}</div>{note(FEE_NOTE)}')
     add("How to apply", APPLY_BLOCK)
@@ -918,7 +918,7 @@ gal = phero("Gallery", [("Campus", None), ("Gallery", None)], lead="Photos of th
 <section class="sec"><div class="wrap">
  <div class="tabs" data-tabs><button class="tab on" data-k="all">All</button>{"".join(f'<button class="tab" data-k="{k}">{t}</button>' for t, k in [("Campus", "campus"), ("Classrooms and Labs", "labs"), ("Events", "events"), ("Arts and Sports", "arts"), ("Community", "community")])}</div>
  <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" >{photo(im, tag=False)}<span class="tg">{t}</span><span class="ill">Illustrative image</span><figcaption>{cap}</figcaption></figure>' for t, k, cap, im in GAL)}</div>
- {note("The pictures shown here are illustrative images, not photographs of the Jai Bharath campus. Campus photographs will replace them.")}
+ {note("The pictures shown here are illustrative images, not photographs of the Jai Bharath campus.")}
 </div></section>'''
 page("gallery", "Campus Photo Gallery | Jai Bharath", "Photos of the Jai Bharath campus, labs, events and student life.", gal)
 
@@ -938,7 +938,7 @@ page("news", "News, Events and Admission Notices | Jai Bharath", "Latest announc
 # ================================================================== DISCLOSURES / FAQ / CONTACT
 acc = phero("Approvals and disclosures", [("About", "/about"), ("Approvals and Disclosures", None)]) + f'''
 <section class="sec"><div class="wrap split top">
- <div class="prose reveal"><p>This page presents institution-wise affiliation and approval documents, committees, anti-ragging information and grievance redressal.</p>
+ <div class="prose reveal"><p>Institution-wise affiliation and approval documents, committees, anti-ragging information and grievance redressal.</p>
  {note("Ragging in any form is prohibited. Students may report concerns to the institution's anti-ragging committee or grievance cell.", warn=True)}</div>
  <div class="doc-list reveal" id="documents">{"".join(f'<a href="#" data-toast="This document will be published here soon.">{t}<span>PDF</span></a>' for t in ["Affiliation orders", "Approval letters", "Mandatory disclosure", "Committee details"])}</div>
 </div></section>'''

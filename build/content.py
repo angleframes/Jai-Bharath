@@ -13,6 +13,56 @@ RAW = json.load(open(os.path.join(HERE, "content.json"), encoding="utf-8"))
 SKIP_SECTIONS = {"Suggested structured data", "Alt text guidance for the website team"}
 SKIP_PARAS = ("Web design note",)
 
+# ------------------------------------------------------------------ writer's notes
+# The copy also carries remarks about itself (what a page is for, what the writer was not told).
+# They are notes for the college, not information for students, so they are left out here.
+NOTE_SECTIONS = {"How to use this page", "How the gallery is organised", "Tips for using the gallery", "How we publish news", "What you will find here"}
+RENAME = {("accreditations", "Why this page matters"): "Why approvals matter", ("admission/scholarships", "Why this page matters"): "Why financial support matters",
+          ("admission/pay-fees", "Who this page is for"): "Who can pay online", ("accreditations", "Bodies that appear on this page"): "Approving and affiliating bodies"}
+NOTE_REWRITE = [
+ ("This page answers the most common questions about admission to Jai Bharath Group of Educational Institutions for 2027-28: who can apply,", "Common questions about admission to Jai Bharath Group of Educational Institutions for 2027-28: who can apply,"),
+ ("This page carries announcements and events from", "Announcements and events from"),
+ (", which is why the add-on choices on this page were selected", ""), (", which are described on their own pages", ""),
+ (", so this page explains the structure and links the documents institution by institution", ""), (", so this page leans on investigation and evidence practice", ", with a focus on investigation and evidence practice"),
+ (", and the pages and promotional material should never describe it as such", ""), (" described elsewhere on this website", ""), ("add-on described on the CSE page", "add-on"),
+ ("The Community and Student Welfare pages of this website describe these activities in more detail.", ""), ("On this page and from Admissions.", "From Admissions."),
+ (" described on the CSE page", "")]
+NOTE_SENTENCE = re.compile(r"not stated at this stage|certificate is stated at this stage|^\s*Not at this stage\.|^\s*This page (explains|describes)|pages of this website|has its own (detailed )?page|has its own page linked|"
+                           r"remain as stated there|are as listed above|amounts are listed on this page|^\s*It does not list amounts|only where the page states it|branch pages describe the subjects|are on the page of each diploma|"
+                           r"add-on pages explain each programme|Detailed pages for each branch|on its programme page|It is written to help you ask|Each document is provided as a PDF|Every course has its own page", re.I)
+ORPHAN = re.compile(r"^\s*(Admissions can share the (present|current|latest) (arrangement|details)\.|Any external certificate depends on the provider’s own requirements\.)\s*$")
+
+def strip_text(t):
+    for a, b in NOTE_REWRITE: t = t.replace(a, b)
+    if not NOTE_SENTENCE.search(t) and not any(NOTE_SENTENCE.search(x) for x in re.split(r"(?<=[.?!])\s+", t)): return t
+    out, cut = [], False
+    for x in re.split(r"(?<=[.?!])(?=\s+)", t):
+        if NOTE_SENTENCE.search(x.strip()): cut = True; continue
+        if cut and ORPHAN.match(x): continue
+        cut = False; out.append(x)
+    return "".join(out)
+
+def strip_runs(runs):
+    """Runs without the notes, or None when nothing (or only an unanswered question) is left."""
+    new = [[strip_text(t), b] for t, b in runs]
+    if new == [list(r) for r in runs]: return runs
+    new = [r for r in new if r[0]]
+    body = [r for r in new if not r[1] and r[0].strip()]
+    if not body and any(not b and t.strip() for t, b in runs): return None
+    return new or None
+
+def strip_block(b):
+    if b["k"] == "p":
+        r = strip_runs(b["runs"]); return dict(b, runs=r) if r else None
+    if b["k"] == "table":
+        rows = []
+        for row in b["rows"]:
+            cells = [strip_text(c) if isinstance(c, str) else strip_runs(c) for c in row]
+            if all(c and plain_cell(c).strip() for c in cells): rows.append(cells)
+        return dict(b, rows=rows) if rows else None
+    items = [r for r in (strip_runs(x) for x in b["items"]) if r]
+    return dict(b, items=items) if items else None
+
 # ------------------------------------------------------------------ photos
 PHOTOS = {
  "campus": "Students walking along a palm-lined college walkway between modern buildings",
@@ -112,7 +162,8 @@ class Page:
         self.buttons = split_btns(m["Buttons"])
         self.quick, self.sections, self.close, self.close_btns = [], [], None, None
         for s in raw["sections"][1:]:
-            if s["h"] in SKIP_SECTIONS: continue
+            if s["h"] in SKIP_SECTIONS or s["h"] in NOTE_SECTIONS: continue
+            s = dict(s, h=RENAME.get((self.url, s["h"]), s["h"]), blocks=[x for x in map(strip_block, s["blocks"]) if x])
             blocks = []
             for b in s["blocks"]:
                 t = plain(b["runs"]) if b["k"] == "p" else ""

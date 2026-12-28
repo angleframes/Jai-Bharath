@@ -19,15 +19,15 @@ def sem_fees(vals, admin, total, extra=""):
 # ---------- shared blocks ----------
 BTECH_FACTS = ["4 years, 8 semesters", "B.Tech", "KEAM admission norms"]
 BTECH_ELIG = ("Plus Two or equivalent with Physics and Mathematics compulsory, plus Chemistry, Computer Science, "
-              "Biotechnology or Biology, with the marks set in the current KEAM prospectus (KEAM eligibility summary). "
+              "Biotechnology or Biology, with the marks set in the current KEAM prospectus. "
               "Lateral entry is available for diploma programmes only.")
 BTECH_FEES = "<p>Fees vary by admission quota and are shared at counselling.</p>"
 BTECH_BTNS = ["Apply Now", "Request Fee Details", "Book Counselling"]
 
 DIP_FACTS = ["3 years, 6 semesters", "Lateral entry: 2 years, 4 semesters"]
 DIP_ELIG = ("SSLC, THSLC or equivalent with eligibility for higher studies; Mathematics, English and Science passes for "
-            "engineering programmes (Kerala diploma prospectus 2026–27). Lateral entry: Plus Two or VHSE with 50% marks "
-            "and the prescribed subjects, or a two-year NCVT, SCVT or KGCE qualification with 50% (lateral entry prospectus 2026–27).")
+            "engineering programmes. Lateral entry: Plus Two or VHSE with 50% marks "
+            "and the prescribed subjects, or a two-year NCVT, SCVT or KGCE qualification with 50%.")
 DIP_FEES = "<p>Shared at counselling.</p>"
 DIP_BTNS = ["Apply Now", "Request Fee Details"]
 
