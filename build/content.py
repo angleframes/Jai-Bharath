@@ -82,7 +82,9 @@ PHOTOS = {
  "techfest": "Students demonstrating wheeled robots and a drone at a technical fest",
  "artsfest": "Students performing a Kerala classical group dance on stage",
  "sports": "Students playing football on a campus ground",
- "volunteer": "Student volunteers planting a sapling with a local resident",
+ "nssgroup": "Jai Bharath NSS volunteers gathered for a group photo at their camp",
+ "nssteam": "Six Jai Bharath NSS volunteers smiling outside a building at their camp",
+ "nsscamp": "NSS camp members seated around a courtyard lit by candles at night",
  "placement": "A graduate shaking hands with an interviewer in an office",
  "datascience": "A student studying data visualisations on a large screen",
  "cybersecurity": "Students monitoring screens in a security operations room",
@@ -103,12 +105,15 @@ PHOTOS = {
  "psychology": "A psychology student taking notes during a counselling practice session",
 }
 
+# real photographs, from the college's own Instagram; everything else is illustrative
+REAL = {"nssgroup": "NSS camp", "nssteam": "NSS camp", "nsscamp": "NSS camp"}
+
 def photo(key, cls="", small=False, eager=False, tag=True):
     f = f"{key}-sm" if small else key
     w, h = (640, 360) if small else (1280, 720)
     return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{f}.webp" alt="{html.escape(PHOTOS[key], quote=True)}" width="{w}" height="{h}"'
             f'{"" if eager else " loading=" + chr(34) + "lazy" + chr(34)} decoding="async">'
-            f'{"<figcaption>Illustrative image</figcaption>" if tag else ""}</figure>')
+            f'{"<figcaption>" + REAL.get(key, "Illustrative image") + "</figcaption>" if tag else ""}</figure>')
 
 # ------------------------------------------------------------------ text helpers
 def esc(s): return html.escape(s, quote=False)
@@ -237,11 +242,11 @@ WORDS = [("why ", "campus"), ("cyber forensic", "forensics"), ("cyber", "cyberse
  ("commerce", "finance"), ("shipping", "logistics"), ("business analytics", "analytics"), ("marketing", "marketing"), ("finance", "finance"), ("human resources", "admission"), ("operations", "logistics"), ("psychology", "psychology"),
  ("management studies", "management"), ("management", "management"), ("bba", "management"), ("mba", "management"), ("social work", "socialwork"), ("polytechnic", "polytechnic"), ("medical", "health"), ("health", "health"),
  ("library", "library"), ("hostel", "hostel"), ("rooms", "hostel"), ("mess", "campuslife"), ("transport", "transport"), ("routes", "transport"), ("day scholar", "transport"), ("location", "transport"), ("reach", "transport"), ("sport", "sports"),
- ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "artsfest"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "techfest"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "volunteer"), ("outreach", "volunteer"),
- ("community", "volunteer"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "automation"), ("internship", "automation"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
+ ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "artsfest"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "techfest"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "nssgroup"), ("outreach", "nssgroup"),
+ ("community", "nssgroup"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "automation"), ("internship", "automation"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
  ("counsel", "psychology"), ("wellbeing", "psychology"), ("mentor", "admission"), ("parent", "admission"), ("famil", "admission"), ("admissions team", "admission"), ("leadership", "lecture"), ("teach", "lecture"), ("learn", "lecture"),
- ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "campuslife"), ("campus", "campus"), ("six institutions", "campus"), ("vision", "campus"), ("mission", "volunteer")]
-POOL = ["campus", "lecture", "library", "campuslife", "computing", "management", "auditorium", "techfest", "volunteer", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
+ ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "campuslife"), ("campus", "campus"), ("six institutions", "campus"), ("vision", "campus"), ("mission", "nssgroup")]
+POOL = ["campus", "lecture", "library", "campuslife", "computing", "management", "auditorium", "techfest", "nssgroup", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
 def wanted(title): return next((v for k, v in WORDS if k in title.lower()), None)
 def fit(title, used, pool=(), keep=()):
     t = title.lower()
@@ -469,7 +474,7 @@ def pics_for(u):
                      ("forensics", "forensics"), ("digital-marketing", "marketing"), ("banking", "finance"), ("aviation", "aviation"), ("logistics", "logistics"), ("cma", "finance"), ("acca", "finance"),
                      ("analytics", "analytics"), ("qa-qc", "inspection"), ("cnc", "cnc"), ("mep", "civil"), ("building", "civil"), ("data-science", "datascience")]:
             if k in tail: add = v; break
-    extra = {"computing": "network", "finance": "analytics", "management": "analytics", "socialwork": "volunteer", "psychology": "library", "forensics": "cybersecurity", "cybersecurity": "network",
+    extra = {"computing": "network", "finance": "analytics", "management": "analytics", "socialwork": "nssgroup", "psychology": "library", "forensics": "cybersecurity", "cybersecurity": "network",
              "datascience": "computing", "iot": "robotics", "civil": "lecture", "cnc": "automation", "electrical": "automation", "automobile": "polytechnic", "polytechnic": "cnc", "health": "library", "logistics": "management"}
     main = add or b
     second = b if add and b != add else extra.get(b, "library")

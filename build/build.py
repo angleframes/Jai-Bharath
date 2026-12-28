@@ -272,22 +272,22 @@ ORG_LD = {"@context": "https://schema.org", "@type": "EducationalOrganization", 
 
 # hero photo first, then the photos used down the page
 PAGE_PICS = {
- "about": ["campus", "lecture", "library", "robotics", "campuslife", "volunteer", "placement"], "about/messages": ["lecture", "campuslife", "admission", "library"],
+ "about": ["campus", "lecture", "library", "robotics", "campuslife", "nssgroup", "placement"], "about/messages": ["lecture", "campuslife", "admission", "library"],
  "accreditations": ["library", "admission", "lecture", "campus"], "iqac": ["lecture", "analytics", "library", "management", "computing"],
  "institutions/engineering": ["robotics", "computing", "civil", "cnc", "electrical", "techfest", "placement", "campuslife"],
  "institutions/arts-and-science": ["lecture", "computing", "forensics", "psychology", "finance", "artsfest", "placement", "library"],
  "institutions/management-studies": ["management", "analytics", "finance", "logistics", "marketing", "placement", "campuslife"],
- "institutions/social-work": ["socialwork", "volunteer", "psychology", "health", "campuslife", "placement"],
+ "institutions/social-work": ["socialwork", "nssgroup", "psychology", "health", "campuslife", "placement"],
  "institutions/polytechnic": ["polytechnic", "cnc", "automobile", "electrical", "civil", "inspection", "sports", "placement"],
- "institutions/para-medicals": ["health", "library", "volunteer", "lecture", "campuslife", "placement"],
+ "institutions/para-medicals": ["health", "library", "nssgroup", "lecture", "campuslife", "placement"],
  "admission/how-to-apply": ["admission", "campus", "lecture", "library", "hostel"], "admission/scholarships": ["library", "admission", "campuslife", "lecture"],
  "admission/pay-fees": ["finance", "admission", "library", "campus"], "admission/faq": ["admission", "campus", "computing", "campuslife", "placement", "library"],
  "academics/all-courses": ["computing", "lecture", "management", "robotics", "library"],
  "campus/facilities": ["library", "auditorium", "computing", "robotics", "hostel", "transport", "sports", "campus"],
  "campus/hostel-and-transport": ["hostel", "transport", "campuslife", "library", "sports", "campus"],
- "campus/campus-life": ["campuslife", "techfest", "artsfest", "sports", "volunteer", "auditorium", "robotics"],
- "campus/gallery": ["artsfest", "campus", "campuslife", "techfest"], "campus/news-and-events": ["techfest", "auditorium", "artsfest", "sports", "volunteer"],
- "community": ["volunteer", "socialwork", "health", "robotics", "campuslife"], "student-welfare": ["psychology", "campuslife", "lecture", "hostel", "library", "admission", "volunteer"],
+ "campus/campus-life": ["nssteam", "techfest", "artsfest", "sports", "nsscamp", "nssgroup", "auditorium", "robotics"],
+ "campus/gallery": ["nssgroup", "campus", "nssteam", "techfest"], "campus/news-and-events": ["techfest", "auditorium", "artsfest", "sports", "nssgroup"],
+ "community": ["nssgroup", "socialwork", "nsscamp", "health", "nssteam", "robotics", "campuslife"], "student-welfare": ["psychology", "campuslife", "lecture", "hostel", "library", "admission", "nssgroup"],
  "placements": ["placement", "management", "computing", "analytics", "marketing", "campuslife", "admission"], "contact": ["campus", "admission", "transport", "campuslife"]}
 
 def expand(path, body, new):
@@ -370,7 +370,7 @@ def home_plus(h):
     # parts: 0 hero 1 about 2 programmes 3 impact 4 expertise 5 why 6 innovation 7 placements 8 internships 9 alumni 10 cards 11 news+faq
     out = [parts[0], quick_band(new), parts[1], B(["campus"], "Welcome", alt=True), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
            parts[3], B(["lecture"], "Excellence", "Areas of", "Departments"), parts[5], parts[6], B(["robotics"], "Innovation"), partners, parts[7], B(["placement"], "Placements and", alt=True), parts[8].replace("sec alt", "sec"),
-           B(["campuslife", "library"], "How We Teach", "Campus Facilities", "Student Life", "Community and", "Meet Our", "Leadership", alt=True), parts[9], parts[10], B(["admission"], "How to Apply"), NEWS,
+           B(["nssgroup", "library"], "How We Teach", "Campus Facilities", "Student Life", "Community and", "Meet Our", "Leadership", alt=True), parts[9], parts[10], B(["admission"], "How to Apply"), NEWS,
            B(["admission"], "Frequently", alt=True)]
     # the first version's five questions join the new answers to the same questions
     old = dict(re.findall(r"<details><summary>(.*?)</summary><p>(.*?)</p></details>", "".join(parts[11:]), re.S))
@@ -509,7 +509,7 @@ home = f'''
 <section class="sec alt"><div class="wrap"><div class="grid g3">
  <div class="card pic-card reveal">{photo("sports", small=True)}<div class="pc"><h3>Student achievements</h3><p>Every result, medal and stage performance starts with practice. We celebrate our students in academics, sports, arts and community service.</p><a class="link-arrow" href="/campus-life">See Achievements {I["arrow"]}</a></div></div>
  <div class="card pic-card reveal">{photo("artsfest", small=True)}<div class="pc"><h3>Campus gallery</h3><p>See classrooms, labs, library, celebrations and sports at Jai Bharath.</p><a class="link-arrow" href="/gallery">View Gallery {I["arrow"]}</a></div></div>
- <div class="card pic-card reveal">{photo("campuslife", small=True)}<div class="pc"><h3>Clubs and campus life</h3><p>College life goes beyond the timetable. Arts, sports, technical fests and community service give students room to lead, create and make friends.</p><a class="link-arrow" href="/campus-life">See Campus Life {I["arrow"]}</a></div></div>
+ <div class="card pic-card reveal">{photo("nssteam", small=True)}<div class="pc"><h3>Clubs and campus life</h3><p>College life goes beyond the timetable. Arts, sports, technical fests and community service give students room to lead, create and make friends.</p><a class="link-arrow" href="/campus-life">See Campus Life {I["arrow"]}</a></div></div>
 </div></div></section>
 
 <section class="sec"><div class="wrap split top">
@@ -944,14 +944,14 @@ page("campus-life", "Campus Life, Clubs and Events | Jai Bharath", "Arts, sports
 GAL = [("Campus", "campus", "Walkways between classes", "campus"), ("Campus", "campus", "Main auditorium", "auditorium"), ("Campus", "campus", "Hostel rooms", "hostel"), ("Campus", "campus", "College bus service", "transport"),
        ("Classrooms and Labs", "labs", "Computer lab: programming, data and security practice", "computing"), ("Classrooms and Labs", "labs", "Engineering workshop", "polytechnic"),
        ("Classrooms and Labs", "labs", "Robotics and Automation Division", "robotics"), ("Classrooms and Labs", "labs", "Central library", "library"), ("Classrooms and Labs", "labs", "Classroom teaching", "lecture"),
-       ("Classrooms and Labs", "labs", "Electronics and IoT practice", "iot"), ("Classrooms and Labs", "labs", "CNC machining practice", "cnc"), ("Classrooms and Labs", "labs", "Civil site and survey practice", "civil"),
+       ("Classrooms and Labs", "labs", "CNC machining practice", "cnc"), ("Classrooms and Labs", "labs", "Civil site and survey practice", "civil"),
        ("Events", "events", "JB Fest, our annual flagship technical fest", "techfest"), ("Events", "events", "Workshops and seminars", "management"), ("Arts and Sports", "arts", "Annual arts fest", "artsfest"),
-       ("Arts and Sports", "arts", "Sports on campus", "sports"), ("Community", "community", "NSS unit: community outreach", "volunteer"), ("Community", "community", "JB Kootam student community", "campuslife")]
+       ("Arts and Sports", "arts", "Sports on campus", "sports"), ("Community", "community", "NSS camp: our volunteers", "nssgroup"), ("Community", "community", "NSS camp: candle night", "nsscamp"), ("Community", "community", "NSS volunteers at camp", "nssteam")]
 gal = phero("Gallery", [("Campus", None), ("Gallery", None)], lead="Photos of the Jai Bharath campus, labs, events and student life.") + f'''
 <section class="sec"><div class="wrap">
  <div class="tabs" data-tabs><button class="tab on" data-k="all">All</button>{"".join(f'<button class="tab" data-k="{k}">{t}</button>' for t, k in [("Campus", "campus"), ("Classrooms and Labs", "labs"), ("Events", "events"), ("Arts and Sports", "arts"), ("Community", "community")])}</div>
- <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" >{photo(im, tag=False)}<span class="tg">{t}</span><span class="ill">Illustrative image</span><figcaption>{cap}</figcaption></figure>' for t, k, cap, im in GAL)}</div>
- {note("The pictures shown here are illustrative images, not photographs of the Jai Bharath campus.")}
+ <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" >{photo(im, tag=False)}<span class="tg">{t}</span>{"" if im in C2.REAL else "<span class=" + chr(34) + "ill" + chr(34) + ">Illustrative image</span>"}<figcaption>{cap}</figcaption></figure>' for t, k, cap, im in GAL)}</div>
+ {note("Pictures marked “Illustrative image” are not photographs of the Jai Bharath campus. The NSS camp pictures are from our college.")}
 </div></section>'''
 page("gallery", "Campus Photo Gallery | Jai Bharath", "Photos of the Jai Bharath campus, labs, events and student life.", gal)
 
