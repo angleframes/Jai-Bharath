@@ -396,4 +396,63 @@
     addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(spy); } }, { passive: true });
     spy();
   }
+
+  /* ---------- Phones: foldable course sections, short lists, stacked tables ---------- */
+  $$('main table.data').forEach(t => {
+    const h = $$('thead th', t).map(x => x.textContent.trim());
+    if (!h.length || t.closest('#ctable, #compare-modal')) return;
+    t.classList.add('m-stack');
+    $$('tbody tr', t).forEach(r => $$('td', r).forEach((d, i) => { if (h[i] && (i || h.length > 3)) d.dataset.label = h[i]; }));
+  });
+  const phone = matchMedia('(max-width:760px)');
+  const secs = $$('.course-main > section:not(.cpair), .course-main > .cpair > article').filter(x => $(':scope > h2', x));
+  if (secs.length) {
+    const bar = document.createElement('div'), all = document.createElement('button');
+    bar.className = 'm-all'; bar.innerHTML = '<span>' + secs.length + ' sections. Tap a heading to open it.</span>';
+    all.type = 'button'; bar.append(all); $('.course-main').prepend(bar);
+    const sync = () => {
+      secs.forEach(x => {
+        const h = $(':scope > h2', x);
+        if (phone.matches) { h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', x.classList.contains('open')); }
+        else ['role', 'tabindex', 'aria-expanded'].forEach(a => h.removeAttribute(a));
+      });
+      all.textContent = secs.every(x => x.classList.contains('open')) ? 'Close all' : 'Open all';
+    };
+    secs.forEach((x, i) => {
+      x.classList.add('m-sec'); if (i < 2) x.classList.add('open');
+      const h = $(':scope > h2', x), flip = () => { if (phone.matches) { x.classList.toggle('open'); sync(); } };
+      h.addEventListener('click', flip);
+      h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
+    all.addEventListener('click', () => { const open = !secs.every(x => x.classList.contains('open')); secs.forEach(x => x.classList.toggle('open', open)); sync(); });
+    const show = hash => { const t = hash.length > 1 && document.getElementById(hash.slice(1)), x = t && t.closest('.m-sec'); if (x) { x.classList.add('open'); sync(); if (phone.matches) x.scrollIntoView({ behavior: 'instant' }); } };
+    addEventListener('hashchange', () => show(location.hash));
+    phone.addEventListener('change', sync);
+    sync(); show(location.hash);
+    if (location.hash) addEventListener('load', () => setTimeout(() => show(location.hash), 60));
+  }
+  const more = (box, label, cls, on) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'm-more'; b.textContent = label;
+    b.addEventListener('click', () => { box.classList.toggle(cls, on); b.hidden = true; });
+    box.after(b); return b;
+  };
+  $$('main .kgrid').filter(g => g.children.length > 5 && !g.closest('.course-main')).forEach(g => {
+    g.classList.add('m-short'); more(g, 'Show all ' + g.children.length, 'm-short', false);
+  });
+  $$('main .tgrid .tcard .tb, main .kcard.pk .pkb > div').forEach(c => {
+    if (c.closest('.course-main') || $('details, form', c)) return;
+    const ps = $$(':scope > p', c);
+    if (ps.reduce((n, p) => n + p.textContent.length, 0) < 260) return;
+    const box = document.createElement('div'), b = document.createElement('button');
+    box.className = 'm-clamp'; ps[0].before(box); box.append(...ps);
+    b.type = 'button'; b.className = 'm-read'; b.textContent = 'Read more'; box.after(b);
+    b.addEventListener('click', () => { box.classList.remove('m-clamp'); b.remove(); });
+  });
+  const cards = $('#ccards');
+  if (cards) {
+    const b = more(cards, '', 'all', true);
+    const upd = () => { const n = cards.children.length; b.textContent = 'Show all ' + n + ' courses'; b.hidden = n < 9 || cards.classList.contains('all'); };
+    new MutationObserver(upd).observe(cards, { childList: true }); upd();
+  }
 })();

@@ -5,7 +5,7 @@ Run:  python3 build/build.py      (from the website folder)
 Output: one index.html per page, linked with relative paths so it works
         from a local web server or straight from the file system.
 """
-import json, os, re, html, sys
+import copy, json, os, re, html, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from courses import COURSES, BY
 import content as C2
@@ -726,7 +726,22 @@ APPLY_BLOCK = '''<ol class="apply-steps two"><li>Choose your course.</li><li>Fil
 
 # extra links from a programme page to its university pathways
 PATHWAYS = {"bba": ["bba-mg-university", "bba-ktu", "bba-honours"], "mba": ["mba-mg-university", "mba-ktu", "mba-shipping-logistics"], "bca": ["bca-ktu", "mca"], "bcom": ["bcom-honours"],
-            "bba-honours": ["bba-mg-university", "bba-ktu"], "bcom-honours": ["bcom"]}
+            "bba-honours": ["bba-mg-university", "bba-ktu"], "bcom-honours": ["bcom"],
+            "bba-mg-university": ["bba-ktu", "bba-honours"], "bba-ktu": ["bba-mg-university", "bba-honours"], "bca-ktu": ["bca", "mca"],
+            "mba-mg-university": ["mba-ktu", "mba-shipping-logistics"], "mba-ktu": ["mba-mg-university", "mba-shipping-logistics"], "mba-shipping-logistics": ["mba-mg-university", "mba-ktu"]}
+# the 2027-28 copy describes these university pathways on one shared page
+PARENT = {"bba-mg-university": "bba", "bba-ktu": "bba", "bca-ktu": "bca", "mba-mg-university": "mba", "mba-ktu": "mba", "mba-shipping-logistics": "mba"}
+def shared_copy(slug):
+    """2027-28 copy for a course without a page of its own: the shared degree page, or the institute page for Health Inspector."""
+    c = BY[slug]
+    if slug in PARENT: n = copy.copy(COURSE[PARENT[slug]]); n.hero = c["sub"] or n.hero
+    elif slug == "diploma-health-inspector":
+        n = copy.copy(C2.SITE["institutions/para-medicals"]); n.hero = c["sub"]; n.buttons = ["Apply Now", "Download Brochure", "Talk to Admissions"]
+        n.sections = [s for s in n.sections if s[0] not in ("Programme Details", "Campus and student life", "Admission 2027-28")]
+        n.close = "Protect health. Build a purposeful career."
+    else: return None
+    n.h1, n.title, n.meta, n.kw = c["h1"], c["title"], c["meta"], c["kw"]
+    return n
 def pathway_cards(slugs):
     out = ""
     for i, s_ in enumerate(slugs):
@@ -772,7 +787,7 @@ def course_page(slug, new=None, c=None):
     if old[0]: add("Overview and syllabus", (photo(pics[1], "wide") if not new else "") + old[0])
     if old[1]: add("Why choose it, careers and higher study", old[1])
     if slug in PATHWAYS: add("Choose your pathway", pathway_cards(PATHWAYS[slug]))
-    rel = C2.combos_for(slug) if not combo else []
+    rel = C2.combos_for(PARENT.get(slug, slug)) if not combo else []
     if rel: add("Add-on combinations", f'<div class="xgrid in">{"".join(combo_card(u, C2.addon_name(u)) for u in rel)}</div>')
     if old[2]: add("Fees", old[2])
     elif not combo: add("Fees", f'<p>Admissions can share the present fee details for this programme.</p><div class="btn-row">{ENQ("Request Fee Details", "primary")}</div>{note(FEE_NOTE)}')
@@ -810,7 +825,7 @@ def course_page(slug, new=None, c=None):
     if new:
         facts = c["facts"] if c and c["facts"] else [b for a, b in glance(new)[1:] if len(b) < 44][:4]
         cr = [("Courses", "/courses")] + ([(COURSE[C2.base_of(slug)].name.split(" (MG")[0], "/courses/" + C2.base_of(slug))] if combo else []) + [(esc(C2.addon_name(slug)) if combo else esc(name), None)]
-        body = phero(new.h1, cr, sub=new.hero, lead=c.get("sub") if c else None, btns=btns(new.buttons), facts=facts, eyebrow=level, img=pics[0]) + quick_band(new)
+        body = phero(new.h1, cr, sub=new.hero, lead=c.get("sub") if c and c.get("sub") != new.hero else None, btns=btns(new.buttons), facts=facts, eyebrow=level, img=pics[0]) + quick_band(new)
         title, meta, kw, ld = new.title, new.meta, new.kw, [faq_ld([(q, re.sub("<.*?>", " ", a)) for q, a in faqs])]
     else:
         body = phero(c["h1"], [("Courses", "/courses"), (c["name"], None)], sub=c.get("sub"), btns=btns(["Apply Now", "Download Brochure", "Talk to Admissions"]), facts=c["facts"], eyebrow=GROUP_CRUMB[c["group"]], img=pics[0])
@@ -822,7 +837,7 @@ def course_page(slug, new=None, c=None):
     body += closing(new.close or f"Start your {combo[1] if combo else name} journey at Jai Bharath.", [(b, None, None) for b in new.close_btns]) if new else closing("Your future starts here.")
     page(f"courses/{slug}", title, meta, body, kw=kw, active="/courses", ld=ld)
 
-for c in COURSES: course_page(c["slug"], COURSE.get(c["slug"]), c)
+for c in COURSES: course_page(c["slug"], COURSE.get(c["slug"]) or shared_copy(c["slug"]), c)
 for u, new in COURSE.items():
     if u not in {c["slug"] for c in COURSES}: course_page(u, new)
 

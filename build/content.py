@@ -16,7 +16,7 @@ SKIP_PARAS = ("Web design note",)
 # ------------------------------------------------------------------ writer's notes
 # The copy also carries remarks about itself (what a page is for, what the writer was not told).
 # They are notes for the college, not information for students, so they are left out here.
-NOTE_SECTIONS = {"How to use this page", "How the gallery is organised", "Tips for using the gallery", "How we publish news", "What you will find here"}
+NOTE_SECTIONS = {"How to use this page", "Tips for using the gallery", "How we publish news"}
 RENAME = {("accreditations", "Why this page matters"): "Why approvals matter", ("admission/scholarships", "Why this page matters"): "Why financial support matters",
           ("admission/pay-fees", "Who this page is for"): "Who can pay online", ("accreditations", "Bodies that appear on this page"): "Approving and affiliating bodies"}
 NOTE_REWRITE = [
