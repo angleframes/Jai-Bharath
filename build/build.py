@@ -321,8 +321,21 @@ CAREER_NOTE = "Job roles are examples of pathways and are not a placement guaran
 
 # ================================================================== HOME
 EMPLOYERS_HOME = ["Aabasoft", "Spider Technosoft", "Neural Networks", "Meeker India Energies", "TATA 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation"]
+# company logos: name -> (file, display name, white artwork that needs a navy tile)
+LOGOS = {"SAP": ("sap.svg", 0), "Cisco": ("cisco.svg", 0), "Automation Anywhere": ("automation-anywhere.svg", 0), "Microsoft": ("microsoft.svg", 0), "IBM": ("ibm.svg", 0), "C-APT": ("c-apt.webp", 0),
+         "Aabasoft": ("aabasoft.svg", 1), "Tata 1mg Logistics": ("tata-1mg.png", 0), "TATA 1mg Logistics": ("tata-1mg.png", 0), "Bizpole Business Solutions": ("bizpole.png", 0),
+         "Menzies Aviation": ("menzies.svg", 1), "Menzies Aviation Bangalore": ("menzies.svg", 1)}
+PARTNERS = ["SAP", "Cisco", "Automation Anywhere", "Microsoft", "IBM", "C-APT"]
+def logo_img(n): return f'<img src="/assets/img/logos/{LOGOS[n][0]}" alt="{esc(n)}" loading="lazy" decoding="async">'
+def partner_grid(): return '<ul class="partners reveal" aria-label="Industry and training partners">' + "".join(f"<li>{logo_img(n)}</li>" for n in PARTNERS) + "</ul>"
+def partners_section(text, cls="sec", btn=""):
+    return f'''
+<section class="{cls}" id="our-placement-partners"><div class="wrap">
+ <div class="hsplit reveal"><div><span class="eyebrow">Industry and training partners</span><h2>Our Placement Partners</h2></div><div>{text}</div></div>
+ {partner_grid()}{btn}
+</div></section>'''
 def marquee(items):
-    chips = "".join(f'<span class="logo-chip">{x}</span>' for x in items)
+    chips = "".join(f'<span class="logo-chip{" has-logo" + (" on-navy" if LOGOS[x][1] else "") if x in LOGOS else ""}">{logo_img(x) if x in LOGOS else x}</span>' for x in items)
     return f'<div class="marquee"><div class="marquee-track">{chips}{chips}</div></div>'
 
 AREAS = [("Computing and cyber", "BCA, B.Sc Computer Science, B.Sc Cyber Forensics", "/courses?area=Computing+and+Cyber"),
@@ -351,9 +364,12 @@ def home_plus(h):
     def B(pics, *names, alt=False):
         r = C2.bands(take(*names), "Jai Bharath", pics, start=n[0], first_alt=alt, seen=seen, faq_btns=f'<div class="btn-row">{A("Apply Now", "/apply")}{ENQ("Talk to Admissions")}</div>')
         n[0] += len(names); return r
+    # the partner paragraph moves out of the placements copy and sits with the logos
+    pl = next(x for x in S if x.startswith("Placements and")); at = next(i for i, b in enumerate(S[pl]) if b["k"] == "p" and C2.plain(b["runs"]) == "Our Placement Partners")
+    partners = partners_section(C2.render([S[pl][at + 1]]), "sec alt"); S[pl] = S[pl][:at] + S[pl][at + 2:]
     # parts: 0 hero 1 about 2 programmes 3 impact 4 expertise 5 why 6 innovation 7 placements 8 internships 9 alumni 10 cards 11 news+faq
     out = [parts[0], quick_band(new), parts[1], B(["campus"], "Welcome", alt=True), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
-           parts[3], parts[4], parts[5], B(["lecture"], "Our Academic"), parts[6], B(["robotics"], "Innovation"), parts[7], B(["placement"], "Placements and", alt=True), parts[8].replace("sec alt", "sec"),
+           parts[3], B(["lecture"], "Excellence", "Areas of", "Departments"), parts[5], parts[6], B(["robotics"], "Innovation"), partners, parts[7], B(["placement"], "Placements and", alt=True), parts[8].replace("sec alt", "sec"),
            B(["campuslife", "library"], "How We Teach", "Campus Facilities", "Student Life", "Community and", "Meet Our", "Leadership", alt=True), parts[9], parts[10], B(["admission"], "How to Apply"), NEWS,
            B(["admission"], "Frequently", alt=True)]
     # the first version's five questions join the new answers to the same questions
@@ -843,6 +859,9 @@ page("scholarships", "Student Scholarships and Fee Support | Jai Bharath",
      "How Jai Bharath students can apply for government and university scholarships.", sch, active="/scholarships")
 
 # ================================================================== PLACEMENTS
+_pl = SITE["placements"]
+PLACE_PARTNERS = partners_section(C2.render(next(b for h, b in _pl.sections if h == "Our Placement Partners")), "sec alt")
+_pl.sections = [x for x in _pl.sections if x[0] != "Our Placement Partners"]
 EMP = ["Aabasoft", "Spider Technosoft", "CAFS", "Neural Networks", "Meeker India Energies", "Tata 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation Bangalore", "Vandhebharath Express"]
 plc = phero("Placements and career support", [("Placements", None)], lead="We connect learning with work. With 400+ placement associates, students get opportunities to meet employers and prepare for selection.",
             btns=ENQ("Recruit With Us", "primary") + ENQ("Talk to the Placement Cell", "light")) + f'''
@@ -850,7 +869,7 @@ plc = phero("Placements and career support", [("Placements", None)], lead="We co
  <div class="fill">{"".join(f'<div class="card reveal"><div class="ico">{I[ic]}</div><h3 style="font-size:1rem">{t}</h3></div>' for t, ic in [
    ("Career counselling", "users"), ("Résumé and interview preparation", "doc"), ("Aptitude and communication training", "chart"), ("Internship guidance", "route"), ("Campus recruitment opportunities", "building")])}</div>
 </div></section>
-<section class="sec tech-bg"><span class="glow2"></span><div class="wrap">
+<section class="sec tech-bg" id="the-three-stage-journey"><span class="glow2"></span><div class="wrap">
  {head("Career Readiness Journey", "Three stages to launch")}
  <div class="journey reveal">
   <div class="step"><div class="num">01</div><h3>Foundation</h3><p>skills, communication and aptitude.</p></div>
@@ -864,9 +883,8 @@ plc = phero("Placements and career support", [("Placements", None)], lead="We co
  {head("Alumni at work", "Where our graduates have worked")}
  <div class="reveal">{marquee(EMP)}</div>
  <p class="mt-1 reveal">{", ".join(EMP[:-1])} and {EMP[-1]}.</p>
- <div class="mt-3 reveal"><span class="eyebrow">Industry-relevant programmes</span><div class="pills mt-1">{"".join(f'<span class="pill">{x}</span>' for x in ["SAP", "Cisco", "Automation Anywhere", "Microsoft", "IBM", "C-APT"])}</div></div>
-</div></section>
-<section class="sec alt"><div class="wrap split top">
+</div></section>{PLACE_PARTNERS}
+<section class="sec"><div class="wrap split top">
  <div class="reveal"><span class="eyebrow">Career Enhancement Programme</span><h2 style="margin:.8rem 0 1rem">Fit, skill and readiness</h2><p>A job fitment analysis looks at cultural fit, individual abilities, emotional quotient and industry-related job suitability. Support also includes competency assessment and certification on completion, interview preparation, career and job mapping, job resources, E-Resume and guidance through the job search.</p>
  {note("Placement depends on student performance and employer selection.")}<div class="btn-row">{ENQ("Recruit With Us", "primary")}{ENQ("Talk to the Placement Cell")}</div></div>
  <div class="grid g2 reveal">{"".join(f'<div class="card"><h3 style="font-size:1rem">{t}</h3></div>' for t in ["Cultural fit", "Individual abilities", "Emotional quotient", "Industry-related job suitability", "Competency assessment and certification", "Interview preparation", "Career and job mapping", "Job resources"])}</div>

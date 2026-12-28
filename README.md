@@ -14,3 +14,6 @@ Static site, 150 pages, built from three PDFs: "Website Final Copy", "Website Co
 
 Still needed: real campus photos, partner logos, LinkedIn / YouTube / X links, office hours, brochure PDFs,
 disclosure documents, and a backend for the forms and the payment gateway.
+
+- Company logos: files in `assets/img/logos/`, mapped to names in `LOGOS` in `build/build.py`. Only companies named in the college's copy are shown.
+- `build/import_pdf.py` reads the revised 2027-28 PDFs; its career, study, home and placement sections were merged by hand into `build/content.json`, so do not overwrite that file with raw output.
