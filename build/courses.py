@@ -20,7 +20,7 @@ def sem_fees(vals, admin, total, extra=""):
 BTECH_FACTS = ["4 years, 8 semesters", "B.Tech", "KEAM admission norms"]
 BTECH_ELIG = ("Plus Two or equivalent with Physics and Mathematics compulsory, plus Chemistry, Computer Science, "
               "Biotechnology or Biology, with the marks set in the current KEAM prospectus (KEAM eligibility summary). "
-              "Eligible diploma holders may apply through lateral entry.")
+              "Lateral entry is available for diploma programmes only.")
 BTECH_FEES = "<p>Fees vary by admission quota and are shared at counselling.</p>"
 BTECH_BTNS = ["Apply Now", "Request Fee Details", "Book Counselling"]
 
@@ -413,19 +413,19 @@ DIPS = [
   "Three-year polytechnic diploma in computer engineering in Perumbavoor.", "computer diploma after 10th Kerala",
   "Practical computer training you can start after Class 10.",
   "programming, hardware, operating systems, databases, web and networking.",
-  "hardware and network technician, IT support, junior web developer.", "B.Tech lateral entry and certifications.",
-  [("Can I join B.Tech later?", "Eligible diploma holders can apply through lateral entry.")], True),
+  "hardware and network technician, IT support, junior web developer.", "further technical study and certifications.",
+  [("Can I join B.Tech later?", "Lateral entry is available for diploma programmes, not for B.Tech, which has its own admission route.")], True),
  ("diploma-mechanical", "Diploma in Mechanical Engineering", "Mechanical Diploma Course in Ernakulam | Jai Bharath",
   "Polytechnic mechanical engineering with workshop practice.", "mechanical diploma Kerala",
   "Hands-on study of machines and manufacturing.",
   "engineering drawing, workshop, materials, thermal engineering, machining, CAD.",
-  "production, maintenance, service and quality technician.", "B.Tech lateral entry.",
+  "production, maintenance, service and quality technician.", "further technical study, as your eligibility allows.",
   [("Is it practical-oriented?", "Yes, workshops are central.")], False),
  ("diploma-civil", "Diploma in Civil Engineering", "Civil Engineering Diploma in Kerala | Jai Bharath",
   "Polytechnic civil diploma: surveying, drawing, estimation and construction.", "civil diploma after 10th",
   "A practical foundation for construction careers.",
   "surveying, building drawing, materials, estimation, construction practice.",
-  "site supervisor, draughtsman, surveyor assistant.", "B.Tech lateral entry.",
+  "site supervisor, draughtsman, surveyor assistant.", "further technical study, as your eligibility allows.",
   [("Do I need drawing skills before joining?", "No, you learn them in the course.")], False),
  ("diploma-cyber-forensics", "Diploma in Cyber Forensics and Information Security", "Cyber Forensic Diploma after 10th | Jai Bharath",
   "Polytechnic diploma in cyber forensics and information security.", "cyber security diploma Kerala, cyber forensic diploma",
@@ -437,14 +437,14 @@ DIPS = [
   "Polytechnic diploma in electrical and electronics engineering.", "electrical diploma Kerala",
   "Practical study of electrical systems and electronics.",
   "circuits, machines, wiring, electronics, power systems, instrumentation.",
-  "electrical technician, maintenance, solar installation.", "B.Tech lateral entry.",
+  "electrical technician, maintenance, solar installation.", "further technical study, as your eligibility allows.",
   [("Does the diploma give an electrical licence automatically?", "No. Licensing has separate rules.")], False),
  ("diploma-automobile", "Diploma in Automobile Engineering", "Automobile Engineering Diploma in Kerala | Jai Bharath",
   "Polytechnic diploma in automobile engineering in Perumbavoor: engines, vehicle systems and workshop practice.",
   "automobile diploma Kerala, automobile engineering after 10th",
   "Practical study of how vehicles work, are serviced and are repaired.",
   "engines, transmission, chassis, auto electrical and electronic systems, diagnostics, electric vehicle basics and workshop practice.",
-  "service technician, service advisor, workshop supervisor trainee.", "B.Tech lateral entry.",
+  "service technician, service advisor, workshop supervisor trainee.", "further technical study, as your eligibility allows.",
   [("Is workshop practice included?", "Yes, practical work is central to the field.")], False),
 ]
 CARD_NAMES = {"diploma-cyber-forensics": "Diploma in Cyber Forensics and Information Security",

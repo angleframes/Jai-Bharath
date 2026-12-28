@@ -270,7 +270,7 @@
       grid.style.display = list.length && view === 'grid' ? '' : 'none';
       $('#ctable').style.display = list.length && view === 'table' ? '' : 'none';
       grid.innerHTML = list.map(c => `
-        <article class="ccard">
+        <article class="ccard"><a class="cc-img" href="${c.url}" tabindex="-1" aria-hidden="true"><img src="${c.img}" alt="" loading="lazy" width="640" height="360"></a>
           <div class="cc-top"><span class="cc-ico">${c.icon}</span><span class="lv">${c.level}</span><span class="cc-id">#${String(C.indexOf(c) + 1).padStart(2, '0')}</span></div>
           <h3><a href="${c.url}">${c.name}</a></h3>
           <div class="cc-meta">
@@ -358,5 +358,42 @@
     });
     $('#clear-compare').addEventListener('click', () => { compare.clear(); $$('[data-cmp]').forEach(i => i.checked = false); updCompare(); });
     render();
+  }
+
+  /* ---------- Add-on explorer ---------- */
+  const xp = $('#explore');
+  if (xp) {
+    const tabs = $$('.xtabs .tab', xp), cards = $$('.xcard', xp), q = $('#xq'), none = $('.xempty', xp);
+    let g = tabs[0].dataset.g;
+    const draw = () => {
+      const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let n = 0;
+      cards.forEach(c => {
+        const ok = words.length ? words.every(w => c.dataset.s.includes(w)) : c.dataset.g === g;
+        c.classList.toggle('hide', !ok); if (ok) n++;
+      });
+      tabs.forEach(t => t.classList.toggle('on', !words.length && t.dataset.g === g));
+      none.hidden = n > 0;
+    };
+    tabs.forEach(t => t.addEventListener('click', () => { g = t.dataset.g; q.value = ''; draw(); }));
+    q.addEventListener('input', draw);
+    draw();
+  }
+
+  /* ---------- Course page: current section in the contents list ---------- */
+  const tl = $('.toc-list');
+  if (tl) {
+    const links = $$('a', tl), heads = links.map(a => document.getElementById(a.hash.slice(1)));
+    let cur = null, tick = false;
+    const spy = () => {
+      tick = false;
+      let k = 0; heads.forEach((h, i) => { if (h && h.getBoundingClientRect().top < 170) k = i; });
+      if (links[k] === cur) return;
+      if (cur) cur.classList.remove('on');
+      cur = links[k]; cur.classList.add('on');
+      tl.scrollTop = cur.offsetTop - tl.offsetTop - tl.clientHeight / 2;
+    };
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(spy); } }, { passive: true });
+    spy();
   }
 })();

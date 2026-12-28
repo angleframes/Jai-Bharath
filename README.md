@@ -1,11 +1,15 @@
-# Jai Bharath website (local build)
+# Jai Bharath website
 
-Static site, 63 pages, built from the "Jai Bharath Website Final Copy" PDF.
+Static site, 150 pages, built from three PDFs: "Website Final Copy", "Website Content 2027-28 All Pages" and "All Course Pages SEO Content Expanded".
 
-- View: `python3 -m http.server 8765` in this folder, then open http://localhost:8765
-  (or open `index.html` directly — all links are relative).
-- Edit content: `build/build.py` (pages) and `build/courses.py` (30 course pages), then run `python3 build/build.py`.
-- Styles: `assets/css/style.css` · Scripts: `assets/js/main.js` · Logo: `assets/img/`.
+- View: `python3 -m http.server 8765` in this folder, then open http://localhost:8765 (all links are relative).
+- Build: `python3 build/build.py`
+- Pages: `build/build.py` · First-version course details: `build/courses.py`
+- 2027-28 copy: `build/content.json` (text) and `build/content.py` (layouts). `build/import_pdf.py` reads the PDFs.
+- Photos: `assets/img/photos/NAME.webp` (1280×720) and `NAME-sm.webp` (640×360).
+  All are AI-made illustrative images. Replace a file with a real photo of the same name and size, then
+  remove the "Illustrative image" label in `photo()` in `build/content.py` and the note on the gallery page.
+- Old URLs (for example `/courses/btech-civil`) redirect to the 2027-28 URLs. See `MOVED` in `build/build.py`.
 
-Still needed before going live: real campus photos (gallery uses placeholders), LinkedIn / YouTube / X links,
-office hours, brochure PDFs, disclosure documents, and a backend for forms and the payment gateway.
+Still needed: real campus photos, partner logos, LinkedIn / YouTube / X links, office hours, brochure PDFs,
+disclosure documents, and a backend for the forms and the payment gateway.

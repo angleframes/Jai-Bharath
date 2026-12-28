@@ -1,0 +1,426 @@
+# -*- coding: utf-8 -*-
+"""
+Content layer for the 2027-28 copy.
+build/content.json is produced from the two content PDFs by build/import_pdf.py.
+This module turns each page of that copy into page objects and HTML blocks.
+"""
+import json, os, re, html
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RAW = json.load(open(os.path.join(HERE, "content.json"), encoding="utf-8"))
+
+# Instructions to the web team inside the copy: carried out in the build, not printed.
+SKIP_SECTIONS = {"Suggested structured data", "Alt text guidance for the website team"}
+SKIP_PARAS = ("Web design note",)
+
+# ------------------------------------------------------------------ photos
+PHOTOS = {
+ "campus": "Students walking along a palm-lined college walkway between modern buildings",
+ "robotics": "Four students assembling a humanoid robot in a robotics laboratory",
+ "computing": "Two students discussing code on a monitor in a computer lab",
+ "lecture": "A lecturer in a saree speaking to students in a tiered classroom",
+ "management": "A management student presenting a case study to classmates in a seminar room",
+ "socialwork": "Two social work students listening to village residents on a veranda",
+ "polytechnic": "An instructor showing polytechnic students how to use a lathe",
+ "health": "Health inspector trainees collecting a water sample beside a village water source",
+ "admission": "An admissions counsellor explaining options to a student and parents",
+ "library": "Students reading at long tables in a bright college library",
+ "auditorium": "Students in a college auditorium watching a speaker on stage",
+ "hostel": "A furnished hostel room with two beds, study desks and a window",
+ "transport": "Students boarding a college bus on a campus road",
+ "campuslife": "Five students talking and laughing on the campus steps",
+ "techfest": "Students demonstrating wheeled robots and a drone at a technical fest",
+ "artsfest": "Students performing a Kerala classical group dance on stage",
+ "sports": "Students playing football on a campus ground",
+ "volunteer": "Student volunteers planting a sapling with a local resident",
+ "placement": "A graduate shaking hands with an interviewer in an office",
+ "datascience": "A student studying data visualisations on a large screen",
+ "cybersecurity": "Students monitoring screens in a security operations room",
+ "forensics": "A student examining an opened hard drive and a phone as digital evidence",
+ "iot": "Students wiring sensors and microcontroller boards at a workbench",
+ "network": "A student connecting network cables in a server room",
+ "civil": "Civil engineering students using a total station and drawings at a construction site",
+ "cnc": "A student operating a CNC milling machine",
+ "automobile": "Automobile engineering students inspecting a car engine",
+ "electrical": "Electrical engineering students testing a control panel with a multimeter",
+ "automation": "Students programming an industrial robot arm beside a conveyor",
+ "inspection": "A trainee checking a welded pipe with an ultrasonic testing probe",
+ "marketing": "Students filming a short product video in a studio",
+ "finance": "Commerce students analysing financial charts at a desk",
+ "aviation": "Airport ground staff trainees in a terminal with an aircraft outside",
+ "logistics": "Logistics trainees using a tablet and scanner in a warehouse",
+ "analytics": "Business students discussing dashboards on a large screen",
+ "psychology": "A psychology student taking notes during a counselling practice session",
+}
+
+def photo(key, cls="", small=False, eager=False, tag=True):
+    f = f"{key}-sm" if small else key
+    w, h = (640, 360) if small else (1280, 720)
+    return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{f}.webp" alt="{html.escape(PHOTOS[key], quote=True)}" width="{w}" height="{h}"'
+            f'{"" if eager else " loading=" + chr(34) + "lazy" + chr(34)} decoding="async">'
+            f'{"<figcaption>Illustrative image</figcaption>" if tag else ""}</figure>')
+
+# ------------------------------------------------------------------ text helpers
+def esc(s): return html.escape(s, quote=False)
+def plain(runs): return "".join(r[0] for r in runs)
+def norm(s): return re.sub(r"\W+", " ", s.lower()).strip()
+
+LINKS = [(re.compile(r"\+91 95621 18591"), "tel:+919562118591"), (re.compile(r"\+91 99471 18591"), "tel:+919947118591"),
+         (re.compile(r"\+91 75599 99197"), "https://wa.me/917559999197"), (re.compile(r"0484 265 5001"), "tel:04842655001"),
+         (re.compile(r"\+91 81380 82120"), "tel:+918138082120"), (re.compile(r"\+91 89215 83695"), "tel:+918921583695"),
+         (re.compile(r"1800-180-5522"), "tel:18001805522"), (re.compile(r"[\w.]+@[\w.]+\.\w+"), "mailto:")]
+def linkify(t):
+    for rx, to in LINKS:
+        t = rx.sub(lambda m: f'<a class="tl" href="{to + m.group(0).rstrip(".") if to == "mailto:" else to}">{m.group(0).rstrip(".")}</a>' + ("." if m.group(0).endswith(".") else ""), t)
+    return t
+
+def fmt(runs):
+    return "".join(f"<b>{linkify(esc(t))}</b>" if b else linkify(esc(t)) for t, b in merge(runs)).strip()
+
+def merge(runs):
+    out = []
+    for t, b in runs:
+        if out and (bool(out[-1][1]) == bool(b) or not t.strip()): out[-1][0] += t
+        else: out.append([t, b])
+    return out
+
+def lead(runs):
+    """(lead, rest_runs) for text that opens with a bold run, else None."""
+    r = merge(runs)
+    if not r or not r[0][1] or not r[0][0].strip(): return None
+    t = r[0][0].strip()
+    if len(r) == 1: return t, []
+    if t[-1] not in ".:?!": return None
+    return t, r[1:]
+
+def title_case_first(t): return t[:1].upper() + t[1:]
+def clean(t): return re.sub(r"[.:]$", "", t.strip())
+def slug(t): return re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")[:60]
+
+# ------------------------------------------------------------------ page objects
+class Page:
+    def __init__(self, raw):
+        self.raw, self.src = raw, raw["src"]
+        self.name = re.sub(r"^Page \d+: ", "", raw["name"])
+        m, self.buttons = {}, []
+        for b in raw["sections"][0]["blocks"]:
+            its = b["items"] if b["k"] == "ul" else [b["runs"]]
+            for it in its:
+                k, _, v = plain(it).partition(":"); m[k.strip()] = v.strip()
+        self.url = m["URL"].strip("/"); self.title = m["Title"]; self.meta = m["Meta description"]
+        self.kw = m.get("Keywords", ""); self.h1 = m["H1"]; self.hero = m["Hero line"]
+        self.buttons = split_btns(m["Buttons"])
+        self.quick, self.sections, self.close, self.close_btns = [], [], None, None
+        for s in raw["sections"][1:]:
+            if s["h"] in SKIP_SECTIONS: continue
+            blocks = []
+            for b in s["blocks"]:
+                t = plain(b["runs"]) if b["k"] == "p" else ""
+                if t.startswith(SKIP_PARAS): continue
+                if t.startswith("Buttons:"): self.close_btns = split_btns(t[8:]); continue
+                if b["k"] == "p" and " · " in t and any(bd for _, bd in b["runs"]) and all(x.strip(" ·") == "" or bd for x, bd in b["runs"]) or re.fullmatch(r"Apply Now( · [\w ]+)+", t):
+                    self.close_btns = split_btns(t); continue
+                blocks.append(b)
+            if s["h"] == "Quick answer": self.quick = blocks
+            elif s["h"] == "Closing banner": self.close = clean_banner(plain(blocks[0]["runs"])) if blocks else None
+            elif blocks: self.sections.append([s["h"], blocks])
+
+    def faqs(self):
+        out = []
+        for h, bl in self.sections:
+            for b in bl:
+                for r in ([b["runs"]] if b["k"] == "p" else []):
+                    l = lead(r)
+                    if l and l[0].endswith("?") and l[1]: out.append((l[0], plain(l[1]).strip()))
+        return out
+
+    def absorb(self, other):
+        """Add a second version of the same page, leaving out identical paragraphs."""
+        seen = {norm(json.dumps(b)) for _, bl in self.sections for b in bl}
+        idx = {h: i for i, (h, _) in enumerate(self.sections)}
+        if norm(other.hero) == norm(self.hero): intro = other.quick
+        else: intro = [{"k": "p", "runs": [[other.hero, True]]}] + other.quick
+        self.sections.insert(1, ["In brief", intro])
+        have_kw = {norm(k) for k in self.kw.split(",")}
+        self.kw += "".join("," + k for k in other.kw.split(",") if norm(k) not in have_kw)
+        for h, bl in other.sections:
+            new = [b for b in bl if norm(json.dumps(b)) not in seen]
+            if not new: continue
+            i = next((i for i, (x, _) in enumerate(self.sections) if x == h), None)
+            if h == "Course at a glance":
+                have = {norm(plain_cell(r[0])): r for r in self.sections[0][1][0]["rows"]}
+                for r in new[0]["rows"]:
+                    k = norm(plain_cell(r[0]))
+                    if k in have:
+                        a, b = plain_cell(have[k][1]), plain_cell(r[1])
+                        if norm(b) != norm(a): self.sections[0][1][0]["rows"].append([r[0], r[1]])
+                    else: self.sections[0][1][0]["rows"].append(r)
+            elif i is not None: self.sections[i][1].extend(new)
+            else: self.sections.append([h, new])
+
+def plain_cell(c): return c if isinstance(c, str) else plain(c)
+def fmt_cell(c): return linkify(esc(c)) if isinstance(c, str) else fmt(c)
+def clean_banner(t): return t.strip()
+def split_btns(t): return [x.strip() for x in t.split("·") if x.strip()]
+
+PAGES = [Page(r) for r in RAW]
+SITE = {p.url: p for p in PAGES if p.src == "site"}
+COURSE = {}
+for _p in PAGES:
+    if _p.src != "course": continue
+    u = _p.url.replace("courses/", "")
+    u = {"btech-cse-cybersecurity": "btech-cse-cyber-security"}.get(u, u)
+    if u in COURSE: COURSE[u].absorb(_p)
+    else: COURSE[u] = _p
+
+# ------------------------------------------------------------------ blocks -> html
+def cols_class(n, full):
+    if not full: return "c2"
+    if n <= 3: return f"c{n}"
+    if n == 4: return "c2"
+    return "c3" if n % 3 != 1 else "c4"
+
+# photo that fits a heading, by keyword
+WORDS = [("why ", "campus"), ("cyber forensic", "forensics"), ("cyber", "cybersecurity"), ("internet of things", "iot"), ("artificial intelligence", "datascience"), ("computer", "computing"), ("bca", "computing"), ("civil", "civil"), ("mechanical", "cnc"),
+ ("automobile", "automobile"), ("electronics and comm", "network"), ("electrical", "electrical"), ("eee for", "electrical"), ("college of management", "robotics"), ("engineering", "robotics"), ("arts and science", "lecture"), ("b.com", "finance"),
+ ("commerce", "finance"), ("shipping", "logistics"), ("business analytics", "analytics"), ("marketing", "marketing"), ("finance", "finance"), ("human resources", "admission"), ("operations", "logistics"), ("psychology", "psychology"),
+ ("management studies", "management"), ("management", "management"), ("bba", "management"), ("mba", "management"), ("social work", "socialwork"), ("polytechnic", "polytechnic"), ("medical", "health"), ("health", "health"),
+ ("library", "library"), ("hostel", "hostel"), ("rooms", "hostel"), ("mess", "campuslife"), ("transport", "transport"), ("routes", "transport"), ("day scholar", "transport"), ("location", "transport"), ("reach", "transport"), ("sport", "sports"),
+ ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "artsfest"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "techfest"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "volunteer"), ("outreach", "volunteer"),
+ ("community", "volunteer"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "automation"), ("internship", "automation"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
+ ("counsel", "psychology"), ("wellbeing", "psychology"), ("mentor", "admission"), ("parent", "admission"), ("famil", "admission"), ("admissions team", "admission"), ("leadership", "lecture"), ("teach", "lecture"), ("learn", "lecture"),
+ ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "campuslife"), ("campus", "campus"), ("six institutions", "campus"), ("vision", "campus"), ("mission", "volunteer")]
+POOL = ["campus", "lecture", "library", "campuslife", "computing", "management", "auditorium", "techfest", "volunteer", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
+def wanted(title): return next((v for k, v in WORDS if k in title.lower()), None)
+def fit(title, used, pool=(), keep=()):
+    t = title.lower()
+    for k, v in WORDS:
+        if k in t and v not in used: used.add(v); return v
+    for v in list(pool) + POOL:
+        if v not in used and v not in keep: used.add(v); return v
+    used.clear(); return fit(title, used, pool)
+
+PHOTO_CARDS = {"Our Six Institutions", "Branches in detail", "The six diplomas", "MBA specialisations", "Programme highlights", "Placement support by stream", "Specialisations", "Programmes Offered"}
+
+def cards(items, full, numbered=False, photos=False):
+    """items: (title, [html paragraphs])"""
+    out, seen = [], set()
+    for i, (t, ps) in enumerate(items):
+        n = f'<span class="kn">{i+1:02d}</span>'
+        body = "".join(f"<p>{p}</p>" for p in ps)
+        if photos: out.append(f'<div class="kcard pk">{photo(fit(t, seen), small=True)}<div class="pkb">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div></div>'); continue
+        out.append(f'<div class="kcard">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div>')
+    return f'<div class="kgrid {cols_class(len(items), full)}{" steps" if numbered else ""}">{"".join(out)}</div>'
+
+def accordion(items):
+    return '<div class="faq">' + "".join(f"<details><summary>{esc(q)}</summary><p>{a}</p></details>" for q, a in items) + "</div>"
+
+def spec(rows):
+    return '<dl class="spec">' + "".join(f"<div><dt>{fmt_cell(a)}</dt><dd>{fmt_cell(b)}</dd></div>" for a, b in rows) + "</dl>"
+
+def table(b):
+    h = "".join(f"<th>{fmt_cell(x)}</th>" for x in b["head"])
+    r = "".join("<tr>" + "".join(f"<td>{'<b>' + fmt_cell(c) + '</b>' if i == 0 else fmt_cell(c)}</td>" for i, c in enumerate(row)) + "</tr>" for row in b["rows"])
+    return f'<div class="table-wrap"><table class="data"><thead><tr>{h}</tr></thead><tbody>{r}</tbody></table></div>'
+
+def tokens(blocks):
+    """Flat list of ('p',html) ('lead',t,html) ('q',q,a) ('sub',t) ('ul'..) ('ol'..) ('table'..)"""
+    out = []
+    for b in blocks:
+        if b["k"] == "p":
+            l = lead(b["runs"])
+            if l and not l[1]:
+                out.append(("sub", l[0]) if l[0][-1] not in ".!" else ("p", f"<b>{esc(l[0])}</b>"))
+            elif l and l[0].endswith("?"): out.append(("q", l[0], fmt(l[1])))
+            elif l: out.append(("lead", l[0], fmt(l[1])))
+            else: out.append(("p", fmt(b["runs"])))
+        else: out.append((b["k"], b))
+    return out
+
+def items_html(b, full):
+    ls = [lead(x) for x in b["items"]]
+    if all(l and l[1] for l in ls):
+        return cards([(l[0], [title_case_first(fmt(l[1]))]) for l in ls], full, b["k"] == "ol")
+    if b["k"] == "ol": return '<ol class="apply-steps">' + "".join(f"<li><span>{fmt(x)}</span></li>" for x in b["items"]) + "</ol>"
+    return '<ul class="ticks">' + "".join(f"<li><span>{fmt(x)}</span></li>" for x in b["items"]) + "</ul>"
+
+def render(blocks, full=False, photos=False):
+    tk, out, i = tokens(blocks), [], 0
+    subs = [j for j, t in enumerate(tk) if t[0] == "sub"]
+    while i < len(tk):
+        k = tk[i][0]
+        if k in ("lead", "q"):
+            j = i
+            while j < len(tk) and tk[j][0] == k: j += 1
+            grp = [(t[1], t[2]) for t in tk[i:j]]
+            if k == "q": out.append(accordion(grp))
+            elif len(grp) == 1: out.append(f'<div class="callout"><h3>{esc(clean(grp[0][0]))}</h3><p>{title_case_first(grp[0][1])}</p></div>')
+            else: out.append(cards([(a, [title_case_first(b)]) for a, b in grp], full, photos=photos))
+            i = j
+        elif k == "sub":
+            # a run of "sub + paragraphs" becomes a card group
+            grp, j = [], i
+            while j < len(tk) and tk[j][0] == "sub":
+                e = j + 1
+                while e < len(tk) and tk[e][0] == "p": e += 1
+                if e == j + 1: break
+                last = e == len(tk) or tk[e][0] != "sub"
+                ps = [t[1] for t in tk[j + 1:e]]
+                tail = []
+                if last and len(grp) >= 1 and len(ps) > len(grp[-1][1]): tail = ps[len(grp[-1][1]):]; ps = ps[:len(grp[-1][1])]
+                grp.append((tk[j][1], ps)); j = e
+                if tail: out.append(("TAIL", tail)); break
+            if len(grp) >= 2:
+                t = out.pop() if out and isinstance(out[-1], tuple) else None
+                out.append(cards(grp, full, photos=photos))
+                if t: out += [f"<p>{x}</p>" for x in t[1]]
+                i = j
+            else:
+                if out and isinstance(out[-1], tuple): out.pop()
+                out.append(f'<h3 class="subh">{esc(clean(tk[i][1]))}</h3>'); i += 1
+        elif k == "p": out.append(f"<p>{tk[i][1]}</p>"); i += 1
+        elif k == "table":
+            b = tk[i][1]
+            out.append(spec(b["rows"]) if [plain_cell(x) for x in b["head"]] == ["Detail", "Information"] else table(b)); i += 1
+        else: out.append(items_html(tk[i][1], full)); i += 1
+    return "".join(out)
+
+def kind(blocks):
+    ks = [t[0] for t in tokens(blocks)]
+    if all(k == "p" for k in ks): return "text"
+    if ks.count("q") >= 2 and ks.count("q") >= len(ks) - 2: return "faq"
+    return "rich"
+
+def size(blocks):
+    n = 0
+    for b in blocks:
+        if b["k"] == "p": n += len(plain(b["runs"]))
+        elif b["k"] == "table": n += 2000
+        else: n += sum(len(plain(x)) for x in b["items"])
+    return n
+
+# ------------------------------------------------------------------ site page bands
+def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=None):
+    """Full-width bands for a list of sections. No half-empty rows: text pairs with a photo or with other text."""
+    pics, out, i, n, alt, flip = list(pics), [], 0, start, first_alt, False
+    seen = set() if seen is None else seen
+    keep = {wanted(h) for h, _ in sections}       # photos that a later heading asks for by name
+    def pic(title): return fit(title, seen, pics, keep)
+    def eb():
+        nonlocal n
+        n += 1
+        return f'<span class="eyebrow">{label} / {n-1:02d}</span>'
+    def band(inner, dark=False):
+        nonlocal alt
+        if dark: out.append(f'<section class="sec tech-bg"><span class="glow2"></span><div class="wrap">{inner}</div></section>'); return
+        out.append(f'<section class="sec{" alt" if alt else ""}"><div class="wrap">{inner}</div></section>'); alt = not alt
+    def split(h, bl):
+        nonlocal flip
+        flip = not flip
+        t = f'<div class="reveal stack">{eb()}<h2>{esc(h)}</h2>{render(bl)}</div>'
+        f = f'<div class="reveal">{photo(pic(h), "tall")}</div>'
+        band(f'<div class="split psplit" id="{slug(h)}">{t + f if flip else f + t}</div>')
+    while i < len(sections):
+        h, bl = sections[i]; k = kind(bl)
+        if k == "faq":
+            j = i
+            while j < len(sections) and kind(sections[j][1]) == "faq": j += 1
+            if j - i > 1:       # several question groups in a row: one titled photo per group
+                rows = "".join(f'<div class="faq-layout wide" id="{slug(a)}"><div class="faq-side">{photo(pic(a))}<div>{eb()}<h2>{esc(a)}</h2></div></div><div>{render(b)}</div></div>' for a, b in sections[i:j])
+                band(f'<div class="faq-groups">{rows}</div>'); i = j; continue
+            panel = f'<aside class="faq-side">{photo(pic("admissions team"))}<div><h3>Still have a question?</h3><p>Our admissions team can answer it.</p>{faq_btns}</div></aside>'
+            band(f'<div id="{slug(h)}"><div class="sec-head reveal">{eb()}<h2>{esc(h)}</h2></div><div class="faq-layout wide">{panel}<div>{render(bl)}</div></div></div>'); i += 1; continue
+        if k == "text":
+            j = i
+            while j < len(sections) and kind(sections[j][1]) == "text" and size(sections[j][1]) < 900: j += 1
+            run = sections[i:j]
+            if len(run) >= 2:
+                three = len(run) % 3 != 1 and len(run) > 2 and max(size(b) for _, b in run) < 420
+                cells = [f'<article class="tcard reveal" id="{slug(a)}">{photo(pic(a), small=True)}<div class="tb">{eb()}<h2>{esc(a)}</h2>{render(b)}</div></article>' for a, b in run]
+                # an unfilled slot is completed with a photo tile
+                if len(cells) % (3 if three else 2): cells.insert(1, photo(pic("campus"), "tile reveal"))
+                band(f'<div class="tgrid{" t3" if three else ""}">{"".join(cells)}</div>'); i = j; continue
+            split(h, bl); i += 1; continue
+        if size(bl) < 620 and sum(len(b.get("items", [1])) for b in bl) <= 7: split(h, bl); i += 1; continue
+        # rich: opening paragraphs sit beside the heading
+        m = 0
+        while m < len(bl) and bl[m]["k"] == "p" and tokens([bl[m]])[0][0] == "p": m += 1
+        intro, rest = bl[:m], bl[m:]
+        dark = any(b["k"] == "ol" for b in rest)
+        if intro and rest:
+            hd = f'<div class="hsplit reveal"><div>{eb()}<h2>{esc(h)}</h2></div><div>{render(intro)}</div></div>'
+        else: hd = f'<div class="sec-head reveal">{eb()}<h2>{esc(h)}</h2></div>'
+        band(f'<div id="{slug(h)}">{hd}{render(rest or intro, True, h in PHOTO_CARDS)}</div>', dark); i += 1
+    return "".join(out)
+
+# ------------------------------------------------------------------ course page sections
+def course_sections(sections):
+    """[(id, [titles], inner html)] — short neighbouring text sections share a row."""
+    out, i = [], 0
+    while i < len(sections):
+        h, bl = sections[i]
+        j = i
+        while j < len(sections) and kind(sections[j][1]) == "text" and len(sections[j][1]) == 1 and size(sections[j][1]) < 640: j += 1
+        if j - i >= 2:
+            j = i + (j - i) // 2 * 2
+            for a in range(i, j, 2):
+                pair = sections[a:a + 2]
+                out.append(("pair", [x[0] for x in pair], [render(x[1]) for x in pair]))
+            i = j; continue
+        out.append((kind(bl), [h], [render(bl)])); i += 1
+    return out
+
+# ------------------------------------------------------------------ add-on combinations
+GROUPS = [ # key, label, url prefix, base course page, icon, level
+ ("bba", "BBA", "bba-", "bba"), ("bcom", "B.Com", "bcom-", "bcom"), ("bca", "BCA", "bca-", "bca"),
+ ("bsc", "B.Sc", "bsc-", "bsc-computer-science"), ("sw", "BSW and MSW", ("bsw-", "msw-"), "bsw"),
+ ("cse", "B.Tech CSE", "btech-cse-", "btech-computer-science-engineering"), ("civil", "B.Tech Civil", "btech-civil-", "btech-civil-engineering"),
+ ("mech", "B.Tech Mechanical", "btech-mechanical-", "btech-mechanical-engineering"), ("eee", "B.Tech EEE", "btech-eee-", "btech-electrical-electronics-engineering"),
+ ("ece", "B.Tech ECE", "btech-ece-", "btech-electronics-communication-engineering"),
+ ("dcomp", "Diploma Computer", "diploma-computer-engineering-", "diploma-computer-engineering"), ("dmech", "Diploma Mechanical", "diploma-mechanical-engineering-", "diploma-mechanical-engineering"),
+ ("dciv", "Diploma Civil", "diploma-civil-engineering-", "diploma-civil-engineering"), ("dwp", "EEE for Professionals", "diploma-eee-working-professionals-", "diploma-eee-working-professionals"),
+ ("deee", "Diploma EEE", "diploma-eee-", "diploma-electrical-electronics-engineering"), ("dauto", "Diploma Automobile", "diploma-automobile-engineering-", "diploma-automobile-engineering"),
+]
+# pages 28-54 of the courses copy are base programmes, everything else is a combination
+BASE = {u for u, p in COURSE.items() if p.raw["doc"] == 1}
+COMBO = {}
+for u in COURSE:
+    if u in BASE: continue
+    for g in GROUPS:
+        if u.startswith(g[2]): COMBO[u] = g; break
+    else: raise SystemExit("no group for " + u)
+def base_of(u):
+    if u.startswith("msw-"): return "msw"
+    if "-hons-" in u: return u.split("-")[0] + "-honours"
+    if u.startswith("bsc-cyber-forensics-"): return "bsc-cyber-forensics"
+    return COMBO[u][3]
+def combos_for(base):
+    direct = [u for u in COMBO if base_of(u) == base]
+    if base in ("bsc-cyber-forensics",): direct += [u for u in COMBO if COMBO[u][0] == "bsc" and u not in direct]
+    return direct
+def addon_name(u):
+    n = COURSE[u].name
+    return n.split(" with ", 1)[1] if " with " in n else n
+
+def pics_for(u):
+    """Main and supporting photos for a course URL."""
+    base = {"bba": "management", "bca": "computing", "bcom": "finance", "bsc-computer": "computing", "bsc-cyber": "forensics", "bsc-psy": "psychology", "bsc": "computing",
+            "bsw": "socialwork", "msw": "socialwork", "mba-ship": "logistics", "mba": "management", "mca": "computing",
+            "btech-artificial": "datascience", "btech-ai": "datascience", "btech-cse-internet": "iot", "btech-cse-cyber-security": "cybersecurity", "btech-computer": "computing", "btech-cse": "computing",
+            "btech-civil": "civil", "btech-mech": "cnc", "btech-electrical": "electrical", "btech-eee": "electrical", "btech-electronics": "iot", "btech-ece": "iot",
+            "diploma-computer": "computing", "diploma-mech": "polytechnic", "diploma-civil": "civil", "diploma-cyber": "forensics", "diploma-e": "electrical", "diploma-auto": "automobile",
+            "diploma-health": "health", "lateral": "polytechnic"}
+    b = next(v for k, v in sorted(base.items(), key=lambda x: -len(x[0])) if u.startswith(k))
+    add = None
+    if u in COMBO:
+        tail = u
+        for k, v in [("robotics-cyber", "robotics"), ("robotics", "automation"), ("industrial-automation", "automation"), ("cloud", "network"), ("networking", "network"), ("cybersecurity", "cybersecurity"),
+                     ("forensics", "forensics"), ("digital-marketing", "marketing"), ("banking", "finance"), ("aviation", "aviation"), ("logistics", "logistics"), ("cma", "finance"), ("acca", "finance"),
+                     ("analytics", "analytics"), ("qa-qc", "inspection"), ("cnc", "cnc"), ("mep", "civil"), ("building", "civil"), ("data-science", "datascience")]:
+            if k in tail: add = v; break
+    extra = {"computing": "network", "finance": "analytics", "management": "analytics", "socialwork": "volunteer", "psychology": "library", "forensics": "cybersecurity", "cybersecurity": "network",
+             "datascience": "computing", "iot": "robotics", "civil": "lecture", "cnc": "automation", "electrical": "automation", "automobile": "polytechnic", "polytechnic": "cnc", "health": "library", "logistics": "management"}
+    main = add or b
+    second = b if add and b != add else extra.get(b, "library")
+    if second == main: second = "lecture"
+    return [main, second, "placement"]

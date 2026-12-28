@@ -8,11 +8,30 @@ Output: one index.html per page, linked with relative paths so it works
 import json, os, re, html, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from courses import COURSES, BY
+import content as C2
+from content import photo, SITE, COURSE, COMBO, GROUPS
 
 import time
 VER = int(time.time())
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PAGES = []
+
+# ------------------------------------------------------------------ URL structure of the 2027-28 copy
+# Pages below are still written with their first-version paths; MOVED maps them to the live URL.
+SLUG_MOVED = {
+ "btech-ai-ml": "btech-artificial-intelligence-machine-learning", "btech-computer-science": "btech-computer-science-engineering",
+ "btech-cse-iot": "btech-cse-internet-of-things", "btech-civil": "btech-civil-engineering", "btech-mechanical": "btech-mechanical-engineering",
+ "btech-eee": "btech-electrical-electronics-engineering", "btech-ece": "btech-electronics-communication-engineering",
+ "diploma-mechanical": "diploma-mechanical-engineering", "diploma-civil": "diploma-civil-engineering", "diploma-automobile": "diploma-automobile-engineering",
+ "diploma-cyber-forensics": "diploma-cyber-forensics-information-security", "diploma-eee": "diploma-electrical-electronics-engineering"}
+MOVED = {"admissions": "admission/how-to-apply", "scholarships": "admission/scholarships", "pay-fees": "admission/pay-fees", "faq": "admission/faq",
+ "courses": "academics/all-courses", "facilities": "campus/facilities", "hostel-transport": "campus/hostel-and-transport",
+ "campus-life": "campus/campus-life", "gallery": "campus/gallery", "news": "campus/news-and-events",
+ "courses/btech-cse-cybersecurity": "courses/btech-cse-cyber-security"}
+MOVED.update({"courses/" + a: "courses/" + b for a, b in SLUG_MOVED.items()})
+for c in COURSES:
+    c["slug"] = SLUG_MOVED.get(c["slug"], c["slug"]); BY[c["slug"]] = c
+def live(path): return MOVED.get(path, path)
 
 # ------------------------------------------------------------------ icons
 I = {
@@ -67,9 +86,9 @@ NAV = [
  ("Institutions", None, [("College of Management and Engineering Technology", "/institutions/engineering"), ("Arts and Science College", "/institutions/arts-and-science"),
    ("School of Management Studies", "/institutions/management-studies"), ("School of Social Work", "/institutions/social-work"),
    ("Polytechnic College", "/institutions/polytechnic"), ("Institute of Medical Sciences", "/institutions/para-medicals")]),
- ("Admission", None, [("How to Apply", "/admissions"), ("Scholarships", "/scholarships"), ("Pay Fees", "/pay-fees"), ("Admission FAQ", "/faq")]),
+ ("Admission", None, [("How to Apply", "/admissions"), ("Apply Online", "/apply"), ("Scholarships", "/scholarships"), ("Pay Fees", "/pay-fees"), ("Admission FAQ", "/faq")]),
  ("Academics", None, [("All Courses", "/courses"), ("Undergraduate", "/courses?level=Undergraduate"), ("Postgraduate", "/courses?level=Postgraduate"),
-   ("B.Tech", "/courses?level=B.Tech"), ("Polytechnic", "/courses?level=Polytechnic+Diploma"), ("Health Diploma", "/courses?level=Health+Diploma")]),
+   ("B.Tech", "/courses?level=B.Tech"), ("Polytechnic", "/courses?level=Polytechnic+Diploma"), ("Health Diploma", "/courses?level=Health+Diploma"), ("Add-on Programmes", "/courses#addons"), ("Lateral Entry", "/courses/lateral-entry")]),
  ("Community", "/community", None),
  ("Student Welfare", "/student-welfare", None),
  ("Campus", None, [("Facilities", "/facilities"), ("Hostel and Transport", "/hostel-transport"), ("Campus Life", "/campus-life"), ("Gallery", "/gallery"), ("News and Events", "/news")]),
@@ -106,11 +125,12 @@ def enquiry_form(btn="Request a Call Back", course_label="Course interested", co
 def closing(title="Your future starts here.", buttons=None, sub=None):
     buttons = buttons or [("Apply Now", "/apply", "primary"), ("Request a Call Back", "#enquiry", "light"), ("WhatsApp Us", WA_L, "light")]
     b = ""
-    for t, h, k in buttons:
+    for i, (t, h, k) in enumerate(buttons):
+        if h is None: b += btn(t, "primary" if i == 0 else "light"); continue
         extra = ' data-open="enquiry-modal"' if h == "#enquiry" else (' target="_blank" rel="noopener"' if h.startswith("http") else "")
         b += f'<a class="btn btn-{k}" href="{h}"{extra}>{t} {I["arrow"] if k == "primary" else ""}</a>'
     return f'''<section class="sec-sm"><div class="wrap"><div class="cta-band tech-bg reveal"><span class="glow2"></span>
-<span class="eyebrow">Admissions Open 2026–27</span><h2 style="margin-top:.8rem">{title}</h2>{f"<p>{sub}</p>" if sub else ""}<div class="btn-row">{b}</div></div></div></section>'''
+<span class="eyebrow">Admissions Open 2027–28</span><h2 style="margin-top:.8rem">{title}</h2>{f"<p>{sub}</p>" if sub else ""}<div class="btn-row">{b}</div></div></div></section>'''
 
 ENQUIRY_SECTION = f'''<section class="sec tech-bg enquiry" id="enquiry"><span class="glow2"></span><div class="wrap">
  <div><span class="eyebrow">Enquiry</span><h2 style="margin:.8rem 0 1rem">Request a call back</h2>
@@ -126,7 +146,7 @@ ENQUIRY_SECTION = f'''<section class="sec tech-bg enquiry" id="enquiry"><span cl
 
 def header(active):
     return f'''<div class="topbar"><div class="wrap">
- <span class="pulse"><i></i>Admissions Open 2026–27</span>
+ <span class="pulse"><i></i>Admissions Open 2027–28</span>
  <div class="links"><a href="tel:{ADMIT_TEL_L}">Call {ADMIT_TEL}</a><a class="hide-sm" href="mailto:{EMAIL}">{EMAIL}</a><a class="pay" href="/pay-fees">Pay Fees</a></div>
 </div></div>
 <header class="header"><div class="wrap">
@@ -174,9 +194,15 @@ FOOTER = f'''<footer class="footer"><div class="wrap">
  <span class="eyebrow">Enquiry</span><h3 id="enq-t" style="margin-top:.5rem">Request a Call Back</h3><p>Tell us your course interest and our admissions team will call you.</p>{enquiry_form(compact=True)}</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><i>✓</i><span></span></div>'''
 
-def page(path, title, meta, body, kw="", noindex=False, canonical=None, active=None, enquiry=True, head_extra=""):
-    PAGES.append(dict(path=path, title=title, meta=meta, kw=kw, body=body, noindex=noindex, canonical=canonical,
-                      active=active or ("/" + path if path else "/"), enquiry=enquiry, head_extra=head_extra))
+def page(path, title, meta, body, kw="", noindex=False, canonical=None, active=None, enquiry=True, head_extra="", ld=None):
+    p = dict(path=live(path), title=title, meta=meta, kw=kw, body=body, noindex=noindex, canonical=canonical,
+             active=active or ("/" + path if path else "/"), enquiry=enquiry, head_extra=head_extra, ld=ld or [])
+    new = SITE.get(live(path))
+    if new:
+        p.update(title=new.title, meta=new.meta, kw=new.kw, canonical=None, noindex=False)
+        p["ld"] += [faq_ld(new.faqs())] if new.faqs() else []
+        if path: p["body"] = expand(live(path), body, new)
+    PAGES.append(p)
 
 def crumbs(items):
     parts = ['<a href="/">Home</a>']
@@ -185,12 +211,15 @@ def crumbs(items):
         parts.append(f'<a href="{h}">{t}</a>' if h else f'<span>{t}</span>')
     return f'<nav class="crumbs" aria-label="Breadcrumb">{"".join(parts)}</nav>'
 
-def phero(h1, cr, sub=None, lead=None, btns="", facts=None, eyebrow=None):
+def phero(h1, cr, sub=None, lead=None, btns="", facts=None, eyebrow=None, img=None, crumb_html=None):
     f = ""
     if facts: f = '<div class="facts">' + "".join(f'<span class="fact">{x}</span>' for x in facts) + "</div>"
-    return f'''<section class="tech-bg page-hero"><span class="glow2"></span><div class="wrap">{crumbs(cr)}
+    text = f'''{crumb_html or crumbs(cr)}
 {f'<span class="eyebrow">{eyebrow}</span>' if eyebrow else ''}<h1 style="margin-top:{'.8rem' if eyebrow else '0'}">{h1}</h1>
-{f'<p class="sub">{sub}</p>' if sub else ''}{f'<p class="lead">{lead}</p>' if lead else ''}{f}{f'<div class="btn-row">{btns}</div>' if btns else ''}</div></section>'''
+{f'<p class="sub">{sub}</p>' if sub else ''}{f'<p class="lead">{lead}</p>' if lead else ''}{f}{f'<div class="btn-row">{btns}</div>' if btns else ''}'''
+    if img:
+        text = f'''<div class="ph-grid"><div>{text}</div><div class="ph-media"><i class="hud a"></i><i class="hud b"></i>{photo(img, eager=True)}</div></div>'''
+    return f'''<section class="tech-bg page-hero"><span class="glow2"></span><div class="wrap">{text}</div></section>'''
 
 def A(t, h, k="primary", icon=True, **kw):
     attrs = "".join(f' {k2.replace("_", "-")}="{v}"' for k2, v in kw.items())
@@ -213,6 +242,80 @@ def section(inner, alt=False, cls="sec"):
 def head(eyebrow, h2, p=None, center=False):
     return f'<div class="sec-head{" center" if center else ""} reveal"><span class="eyebrow">{eyebrow}</span><h2>{h2}</h2>{f"<p>{p}</p>" if p else ""}</div>'
 
+def btn(label, k):
+    """Button from the copy -> working link."""
+    l = label.lower()
+    to = {"explore programmes": "/courses", "filter courses": "#finder-sec", "view b.tech programmes": "/courses?level=B.Tech", "explore degree programmes": "/courses?inst=Arts+and+Science",
+          "explore bba": "/courses/bba", "view diploma programmes": "/courses?level=Polytechnic+Diploma", "explore institutions": "/institutions", "meet the institutions": "/institutions",
+          "contact admissions": "/contact", "view documents": "#documents", "explore events": "/news", "explore career support": "#the-three-stage-journey", "pay fees": "#payform"}
+    if l in to: return A(label, to[l], k)
+    if l.startswith("apply"): return A(label, "/apply", k)
+    if "brochure" in l: return f'<a class="btn btn-{k}" href="#" data-toast="The brochure will be available for download soon.">{label}</a>'
+    if l.startswith("call"): return A(label, f"tel:{ADMIT_TEL_L}", k, False)
+    if l.startswith("whatsapp"): return A(label, WA_L, k, False)
+    return ENQ(label, k)
+
+def btns(labels, rest="light"):
+    return "".join(btn(b, "primary" if i == 0 else rest) for i, b in enumerate(labels))
+
+def quick_band(new):
+    return f'''<section class="qa-band"><div class="wrap"><div class="qa reveal"><span class="qa-ico">{I["spark"]}</span><div><span class="eyebrow">Quick answer</span>{C2.render(new.quick)}</div></div></div></section>'''
+
+def faq_ld(items):
+    return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+
+ORG_LD = {"@context": "https://schema.org", "@type": "EducationalOrganization", "name": "Jai Bharath Group of Educational Institutions",
+          "url": "https://www.jaibharathengg.com/", "logo": "https://www.jaibharathengg.com/assets/img/jb-shield.png", "foundingDate": "2002", "telephone": ADMIT_TEL, "email": EMAIL,
+          "address": {"@type": "PostalAddress", "streetAddress": "JB Campus, Arackappady, Vengola P.O., Perumbavoor", "addressLocality": "Ernakulam", "addressRegion": "Kerala",
+                      "postalCode": "683556", "addressCountry": "IN"}}
+
+# hero photo first, then the photos used down the page
+PAGE_PICS = {
+ "about": ["campus", "lecture", "library", "robotics", "campuslife", "volunteer", "placement"], "about/messages": ["lecture", "campuslife", "admission", "library"],
+ "accreditations": ["library", "admission", "lecture", "campus"], "iqac": ["lecture", "analytics", "library", "management", "computing"],
+ "institutions/engineering": ["robotics", "computing", "civil", "cnc", "electrical", "techfest", "placement", "campuslife"],
+ "institutions/arts-and-science": ["lecture", "computing", "forensics", "psychology", "finance", "artsfest", "placement", "library"],
+ "institutions/management-studies": ["management", "analytics", "finance", "logistics", "marketing", "placement", "campuslife"],
+ "institutions/social-work": ["socialwork", "volunteer", "psychology", "health", "campuslife", "placement"],
+ "institutions/polytechnic": ["polytechnic", "cnc", "automobile", "electrical", "civil", "inspection", "sports", "placement"],
+ "institutions/para-medicals": ["health", "library", "volunteer", "lecture", "campuslife", "placement"],
+ "admission/how-to-apply": ["admission", "campus", "lecture", "library", "hostel"], "admission/scholarships": ["library", "admission", "campuslife", "lecture"],
+ "admission/pay-fees": ["finance", "admission", "library", "campus"], "admission/faq": ["admission", "campus", "computing", "campuslife", "placement", "library"],
+ "academics/all-courses": ["computing", "lecture", "management", "robotics", "library"],
+ "campus/facilities": ["library", "auditorium", "computing", "robotics", "hostel", "transport", "sports", "campus"],
+ "campus/hostel-and-transport": ["hostel", "transport", "campuslife", "library", "sports", "campus"],
+ "campus/campus-life": ["campuslife", "techfest", "artsfest", "sports", "volunteer", "auditorium", "robotics"],
+ "campus/gallery": ["artsfest", "campus", "campuslife", "techfest"], "campus/news-and-events": ["techfest", "auditorium", "artsfest", "sports", "volunteer"],
+ "community": ["volunteer", "socialwork", "health", "robotics", "campuslife"], "student-welfare": ["psychology", "campuslife", "lecture", "hostel", "library", "admission", "volunteer"],
+ "placements": ["placement", "management", "computing", "analytics", "marketing", "campuslife", "admission"], "contact": ["campus", "admission", "transport", "campuslife"]}
+
+def expand(path, body, new):
+    """First-version page + 2027-28 copy: new hero and quick answer, the existing sections, then the new sections."""
+    m = re.match(r'\s*<section class="tech-bg page-hero.*?</section>', body, re.S)
+    hero, rest = m.group(0), body[m.end():]
+    cr = re.search(r'<nav class="crumbs".*?</nav>', hero, re.S).group(0)
+    old_lead = re.search(r'<p class="lead">(.*?)</p>', hero, re.S)
+    old_sub = re.search(r'<p class="sub">(.*?)</p>', hero, re.S)
+    pics = PAGE_PICS[path]
+    lead = " ".join(x.group(1) for x in (old_sub, old_lead) if x)
+    if path == "academics/all-courses":
+        h = re.sub(r"<h1.*?</h1>", f'<h1 style="margin-top:.8rem">{new.h1}</h1><p class="sub">{new.hero}</p>', hero, flags=re.S)
+        h = h.replace('<div class="ch-stats">', f'<div class="btn-row">{btns(new.buttons)}</div><div class="ch-stats">')
+    else:
+        h = phero(new.h1, None, sub=new.hero, lead=lead, btns=btns(new.buttons), img=pics[0], crumb_html=cr)
+    QL = {"Apply Now": "/apply", "How to Apply": "/admissions", "All Courses": "/courses", "Scholarships": "/scholarships", "Pay Fees": "/pay-fees", "Hostel and Transport": "/hostel-transport", "Placements": "/placements"}
+    label = new.name.split(" (")[0].replace("Jai Bharath ", "")
+    if len(label) > 26: label = {"College of Management and Engineering Technology": "Engineering"}.get(label, label.split(" of ")[-1])
+    ctas = f'<div class="btn-row">{A("Apply Now", "/apply")}{ENQ("Talk to Admissions")}</div>'
+    alt = 'class="sec alt"' not in rest.split("<section")[-1]
+    out = h + quick_band(new) + rest + C2.bands(new.sections, label, pics[1:] + pics[:1], first_alt=alt, faq_btns=ctas)
+    if path == "contact":
+        line = "Apply Now · How to Apply · All Courses · Scholarships · Pay Fees · Hostel and Transport · Placements"
+        assert out.count(line) == 1
+        out = out.replace(line, " · ".join(f'<a class="tl" href="{QL[x]}">{x}</a>' for x in line.split(" · ")))
+    return out + closing(new.close or "Your future starts here.", [(b, None, None) for b in new.close_btns or new.buttons])
+
 FEE_NOTE = "Admission is subject to eligibility, seat availability and university or board rules. University and examination charges are payable separately as notified."
 CAREER_NOTE = "Job roles are examples of pathways and are not a placement guarantee."
 
@@ -231,15 +334,51 @@ AREAS = [("Computing and cyber", "BCA, B.Sc Computer Science, B.Sc Cyber Forensi
 area_rows = '<div class="area-row head"><span>Area</span><span>Courses</span><span></span></div>' + "".join(
     f'<a class="area-row" href="{h}"><b>{a}</b><span>{c}</span><span class="arr">{I["arrow"]}</span></a>' for a, c, h in AREAS)
 
+NEWS = f'''<section class="sec"><div class="wrap split psplit"><div class="reveal">{photo("techfest", "tall")}</div><div class="reveal stack"><span class="eyebrow">News and events</span><h2>Latest from campus</h2>
+<div class="card"><span class="tag">Admissions</span><h3 style="margin-top:.7rem">Admissions open for 2027–28.</h3><p>Enquiries are open for degree, postgraduate, B.Tech and diploma programmes.</p>{A("All News", "/news", "ghost")}</div></div></div></section>'''
+
+def home_plus(h):
+    """Place the 2027-28 sections between the existing home sections."""
+    new = SITE[""]; S = dict(map(tuple, new.sections)); used = []
+    parts = re.split(r"(?=\n<section)", h)
+    parts = [x for x in parts if x.strip()]
+    def take(*names):
+        out = []
+        for n in names:
+            k = next(x for x in S if x.startswith(n)); used.append(k); out.append((k, S[k]))
+        return out
+    n = [1]; seen = set()
+    def B(pics, *names, alt=False):
+        r = C2.bands(take(*names), "Jai Bharath", pics, start=n[0], first_alt=alt, seen=seen, faq_btns=f'<div class="btn-row">{A("Apply Now", "/apply")}{ENQ("Talk to Admissions")}</div>')
+        n[0] += len(names); return r
+    # parts: 0 hero 1 about 2 programmes 3 impact 4 expertise 5 why 6 innovation 7 placements 8 internships 9 alumni 10 cards 11 news+faq
+    out = [parts[0], quick_band(new), parts[1], B(["campus"], "Welcome", alt=True), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
+           parts[3], parts[4], parts[5], B(["lecture"], "Our Academic"), parts[6], B(["robotics"], "Innovation"), parts[7], B(["placement"], "Placements and", alt=True), parts[8].replace("sec alt", "sec"),
+           B(["campuslife", "library"], "How We Teach", "Campus Facilities", "Student Life", "Community and", "Meet Our", "Leadership", alt=True), parts[9], parts[10], B(["admission"], "How to Apply"), NEWS,
+           B(["admission"], "Frequently", alt=True)]
+    # the first version's five questions join the new answers to the same questions
+    old = dict(re.findall(r"<details><summary>(.*?)</summary><p>(.*?)</p></details>", "".join(parts[11:]), re.S))
+    same = {"Which colleges are part": "Which colleges are part of the group?", "Where is the campus": "Where is Jai Bharath located?", "Which courses are available after Plus": "Which courses can I join after Plus Two?",
+            "Which courses are available after Class": "Which courses can I join after Class 10?", "How do I apply": "How do I apply?"}
+    assert len(old) == 5, old.keys()
+    for q, a in old.items():
+        t = f"<summary>{next(v for k, v in same.items() if q.startswith(k))}</summary><p>"
+        assert out[-1].count(t) == 1, t
+        out[-1] = out[-1].replace(t, t + a + " ")
+    step = S["Your Next Step"]; used.append("Your Next Step")
+    out.append(closing("Your next chapter starts here.", [(b, None, None) for b in new.close_btns], C2.fmt(step[0]["runs"])))
+    assert set(used) == set(S), set(S) - set(used)
+    return "".join(out)
+
 home = f'''
 <section class="tech-bg hero"><span class="glow2"></span><div class="wrap">
  <div class="reveal">
-  <span class="chip-live"><i></i>Admissions Open 2026–27</span>
+  <span class="chip-live"><i></i>Admissions Open 2027–28</span>
   <h1>Jai Bharath Group of <span class="line2">Educational Institutions</span></h1>
-  <p class="tagline">Rise Beyond Limits.</p>
+  <p class="tagline">Rise Beyond Limits.</p><p class="heroline">{SITE[""].hero}</p>
   <p class="lead">Study degree, postgraduate, engineering and polytechnic programmes at Jai Bharath Group of Educational Institutions, Ernakulam.</p>
-  <div class="btn-row">{A("Apply Now", "/apply")}{A("Explore Courses", "/courses", "light")}</div>
-  <div class="code-strip"><span class="c">// est. 2002 · Perumbavoor, Ernakulam</span><br><span class="k">const</span> future = jb.<span class="k">enrol</span>(<span class="s">"2026–27"</span>);<span class="cursor"></span></div>
+  <div class="btn-row">{btns(SITE[""].buttons)}</div>
+  <div class="code-strip"><span class="c">// est. 2002 · Perumbavoor, Ernakulam</span><br><span class="k">const</span> future = jb.<span class="k">enrol</span>(<span class="s">"2027–28"</span>);<span class="cursor"></span></div>
   <div class="hero-stats"><div><b data-count="25" data-suffix="">25</b><span>Years</span></div><div><b data-count="75000" data-suffix="+">75,000+</b><span>Alumni</span></div><div><b data-count="30" data-suffix="">30</b><span>Courses</span></div></div>
  </div>
  <div class="glass reveal" id="hero-enquiry"><h3>Admission Enquiry</h3><p>Tell us your course interest and our admissions team will call you.</p>{enquiry_form("Send Enquiry", "Course", compact=True)}</div>
@@ -352,14 +491,14 @@ home = f'''
 </div></section>
 
 <section class="sec alt"><div class="wrap"><div class="grid g3">
- <div class="card reveal"><div class="ico">{I["badge"]}</div><h3>Student achievements</h3><p>Every result, medal and stage performance starts with practice. We celebrate our students in academics, sports, arts and community service.</p><a class="link-arrow" href="/campus-life">See Achievements {I["arrow"]}</a></div>
- <div class="card reveal"><div class="ico">{I["image"]}</div><h3>Campus gallery</h3><p>See classrooms, labs, library, celebrations and sports at Jai Bharath.</p><a class="link-arrow" href="/gallery">View Gallery {I["arrow"]}</a></div>
- <div class="card reveal"><div class="ico">{I["users"]}</div><h3>Clubs and campus life</h3><p>College life goes beyond the timetable. Arts, sports, technical fests and community service give students room to lead, create and make friends.</p><a class="link-arrow" href="/campus-life">See Campus Life {I["arrow"]}</a></div>
+ <div class="card pic-card reveal">{photo("sports", small=True)}<div class="pc"><h3>Student achievements</h3><p>Every result, medal and stage performance starts with practice. We celebrate our students in academics, sports, arts and community service.</p><a class="link-arrow" href="/campus-life">See Achievements {I["arrow"]}</a></div></div>
+ <div class="card pic-card reveal">{photo("artsfest", small=True)}<div class="pc"><h3>Campus gallery</h3><p>See classrooms, labs, library, celebrations and sports at Jai Bharath.</p><a class="link-arrow" href="/gallery">View Gallery {I["arrow"]}</a></div></div>
+ <div class="card pic-card reveal">{photo("campuslife", small=True)}<div class="pc"><h3>Clubs and campus life</h3><p>College life goes beyond the timetable. Arts, sports, technical fests and community service give students room to lead, create and make friends.</p><a class="link-arrow" href="/campus-life">See Campus Life {I["arrow"]}</a></div></div>
 </div></div></section>
 
 <section class="sec"><div class="wrap split top">
  <div class="reveal"><span class="eyebrow">News and events</span><h2 style="margin:.8rem 0 1.2rem">Latest from campus</h2>
-  <article class="card"><span class="tag">Admissions</span><h3 style="margin-top:.8rem">Admissions open for 2026–27.</h3><p>Enquiries are open for degree, postgraduate, B.Tech and diploma programmes.</p><a class="link-arrow" href="/news">All News {I["arrow"]}</a></article></div>
+  <article class="card"><span class="tag">Admissions</span><h3 style="margin-top:.8rem">Admissions open for 2027–28.</h3><p>Enquiries are open for degree, postgraduate, B.Tech and diploma programmes.</p><a class="link-arrow" href="/news">All News {I["arrow"]}</a></article></div>
  <div class="reveal"><span class="eyebrow">FAQ</span><h2 style="margin:.8rem 0 1.2rem">Frequently asked questions</h2>
   {faq([("Which colleges are part of Jai Bharath in Perumbavoor?", "Management and engineering technology, arts and science, management studies, social work, polytechnic and medical sciences."),
         ("Where is the campus?", "JB Campus, Arackappady, Vengola P.O., Perumbavoor, Ernakulam, Kerala 683556."),
@@ -367,11 +506,11 @@ home = f'''
         ("Which courses are available after Class 10?", "Three-year polytechnic diploma programmes."),
         ("How do I apply?", f'Use <a href="/apply" style="color:var(--navy);font-weight:600">Apply Now</a>, or call <a href="tel:{ADMIT_TEL_L}" style="color:var(--navy);font-weight:600">{ADMIT_TEL}</a>.')])}</div>
 </div></section>
-{closing("Your next chapter starts here.", [("Apply Now", "/apply", "primary"), ("Talk to Admissions", "#enquiry", "light")])}
-'''
-page("", "Colleges in Perumbavoor | Jai Bharath Admissions 2026–27",
+<!--end-->'''
+home = home_plus(home)
+page("", "Colleges in Perumbavoor | Jai Bharath Admissions 2027–28",
      "Jai Bharath colleges in Perumbavoor, Ernakulam: degree, MBA, MSW, B.Tech and polytechnic diploma courses. Send your admission enquiry online.",
-     home, kw="colleges in Perumbavoor, degree colleges in Perumbavoor, engineering college in Perumbavoor, polytechnic college in Ernakulam, MBA college in Ernakulam, BCA college in Ernakulam")
+     home, ld=[ORG_LD], kw="colleges in Perumbavoor, degree colleges in Perumbavoor, engineering college in Perumbavoor, polytechnic college in Ernakulam, MBA college in Ernakulam, BCA college in Ernakulam")
 
 # ================================================================== ABOUT
 about = phero("About Jai Bharath", [("About", None)], sub="Rise Beyond Limits.", eyebrow="Who we are") + f'''
@@ -453,11 +592,21 @@ def _path(i, t, k, d, ic):
             f'<span class="path-go"><b class="mono">{n} programmes</b><span>Show courses {I["arrow"]}</span></span></button>')
 paths_html = "".join(_path(i, *p) for i, p in enumerate(PATHS))
 
+# programmes that are new in the 2027-28 copy also join the finder
+def add_course(slug, after, base, name, duration, dur, entry):
+    b = BY[base]; n = COURSE[slug]
+    f = {k: list(v) for k, v in b["f"].items()}; f.update(dur=[f"{dur} years"], fee=["On request"], addon=["With add-on"], uni=[])
+    c = dict(slug=slug, group="UG", name=name, title=n.title, meta=n.meta, kw=n.kw, answer=C2.plain(n.quick[0]["runs"]), h1=n.h1, level=b["level"], duration=duration, entry=entry,
+             inst=b["inst"], fee="Shared by Admissions", feeN=None, durN=dur, f=f, facts=[], fees="", faqs=[], related=None, buttons=["Apply Now", "Request Fee Details"], new_only=True)
+    BY[slug] = c; COURSES.insert(COURSES.index(BY[after]) + 1, c)
+add_course("bba-honours", "bba-ktu", "bba-mg-university", "BBA (Honours)", "4 years", 4, "Plus Two")
+add_course("bcom-honours", "bcom", "bcom", "B.Com (Honours)", "4 years", 4, "Plus Two")
+
 hero_stats = "".join(f'<div><b class="mono">{a}</b><span>{b}</span></div>' for a, b in [
-    ("30", "programmes"), ("05", "levels"), ("06", "institutions"), ("MG · KTU · DTE", "university / board")])
+    (f"{len(COURSES)}", "programmes"), (f"{len(COMBO)}", "add-on routes"), ("06", "institutions"), ("MG · KTU · DTE", "university / board")])
 
 TERMINAL = '''<div class="terminal reveal" aria-hidden="true"><div class="t-bar"><i></i><i></i><i></i><span>jb-courses — query</span></div>
-<pre><span class="c"># one place to search, filter and compare all 30 courses</span>
+<pre><span class="c"># one place to search, filter and compare every course</span>
 <span class="k">$</span> jb courses <span class="s">--after</span> plus-two <span class="s">--area</span> computing
 <span class="o">✓</span> BCA (MG)               ₹3,65,000
 <span class="o">✓</span> BCA (KTU)              On request
@@ -465,6 +614,22 @@ TERMINAL = '''<div class="terminal reveal" aria-hidden="true"><div class="t-bar"
 <span class="o">✓</span> B.Sc Cyber Forensics   ₹3,65,000
 <span class="o">✓</span> B.Tech AI and ML       On request
 <span class="k">$</span> <span class="cursor"></span></pre></div>'''
+
+GROUP_ICO = {"bba": "chart", "bcom": "card", "bca": "cpu", "bsc": "spark", "sw": "users", "cse": "cpu", "civil": "building", "mech": "gear", "eee": "spark", "ece": "route",
+             "dcomp": "cpu", "dmech": "gear", "dciv": "building", "dwp": "users", "deee": "spark", "dauto": "bus"}
+def combo_card(u, title=None):
+    n = COURSE[u]
+    return (f'<a class="xcard" href="/courses/{u}" data-g="{COMBO[u][0]}" data-s="{esc((n.name + " " + n.kw).lower())}">{photo(C2.pics_for(u)[0], small=True, tag=False)}'
+            f'<span class="xb"><span class="lv">{COMBO[u][1]}</span><b>{esc(title or n.name)}</b><span class="xgo">View programme {I["arrow"]}</span></span></a>')
+def explorer():
+    tabs = "".join(f'<button type="button" class="tab{" on" if i == 0 else ""}" data-g="{g[0]}">{g[1]}<em>{sum(1 for u in COMBO if COMBO[u][0] == g[0])}</em></button>' for i, g in enumerate(GROUPS))
+    return f'''<section class="sec alt" id="addons"><div class="wrap" id="explore">
+ <div class="hsplit"><div><span class="eyebrow">Add-on programmes</span><h2>{len(COMBO)} degree and diploma routes with an add-on</h2></div>
+ <div><p>Pick your main course, then open the add-on that fits your goal. Every route has its own page.</p><div class="searchbar xsearch">{I["search"]}<input id="xq" type="text" autocomplete="off" placeholder="Search add-ons: CNC, cloud, aviation, CMA" aria-label="Search add-on programmes"></div></div></div>
+ <div class="tabs xtabs">{tabs}</div>
+ <div class="xgrid">{"".join(combo_card(u, C2.addon_name(u)) for u in COMBO)}</div>
+ <p class="xempty" hidden>No add-on matches this search. Try another word or talk to our admissions team.</p>
+</div></section>'''
 
 courses_page = f'''<section class="tech-bg page-hero ch-hero"><span class="glow2"></span><div class="wrap ch-grid">
  <div>{crumbs([("Courses", None)])}<span class="eyebrow">Course finder</span><h1 style="margin-top:.8rem">All Courses at Jai Bharath</h1>
@@ -482,12 +647,13 @@ courses_page = f'''<section class="tech-bg page-hero ch-hero"><span class="glow2
   </div>
   <div class="fpills">{filters_html}<button class="fp-reset" type="button" data-clear-all>Clear All</button></div>
  </div>
- <div class="fstatus"><span class="count mono" id="count">30 courses found</span><div class="chips" id="chips"></div></div>
+ <div class="fstatus"><span class="count mono" id="count">{len(COURSES)} courses found</span><div class="chips" id="chips"></div></div>
  <div class="ccards" id="ccards"></div>
  <div class="table-wrap" id="ctable" style="display:none"><table class="data"><thead><tr><th>Course</th><th>Level</th><th>Duration</th><th>Entry</th><th>Institution</th><th>Total fee</th></tr></thead><tbody></tbody></table></div>
  <div class="empty" id="empty"><div class="empty-ico">{I["search"]}</div><h3>No course matches these filters.</h3><p class="mt-1">Clear a filter or talk to our admissions team.</p><div class="btn-row" style="justify-content:center"><button class="btn btn-ghost" type="button" data-clear-all>Clear All</button>{ENQ("Talk to Admissions", "primary")}</div></div>
  <div class="help-band"><div class="hb-ico">{I["users"]}</div><div><h3>Not sure which course fits you?</h3><p>Request a free call back from our admissions team.</p></div>{ENQ("Request a Call Back", "primary")}</div>
 </div></section>
+{explorer()}
 <div class="compare-bar" id="compare-bar"><span>0 of 3 selected</span><button class="btn btn-ghost btn-sm" id="clear-compare" type="button">Clear</button><button class="btn btn-primary btn-sm" id="do-compare" type="button">Compare</button></div>
 <div class="modal" id="compare-modal"><div class="modal-box wide"><button class="modal-close" aria-label="Close">×</button><h3>Compare courses</h3><p>Up to three courses side by side.</p><div id="compare-out"></div></div></div>
 '''
@@ -506,64 +672,149 @@ def course_btn(label):
 
 GROUP_CRUMB = {"UG": "Undergraduate", "PG": "Postgraduate", "BTECH": "B.Tech", "DIP": "Polytechnic Diploma", "HEALTH": "Health Diploma"}
 
-for c in COURSES:
-    n = 0
-    def H(t):
-        global n
-        n += 1
-        return f'<h2><span class="n">0{n}</span>{t}</h2>'
-    secs = []
-    # Overview and syllabus
+ELIG_DEG = "Plus Two"
+def glance(new):
+    rows = next(b for h, b in new.sections if h == "Course at a glance")[0]["rows"]
+    return [(C2.plain_cell(a), C2.plain_cell(b)) for a, b in rows]
+def row(new, *keys):
+    for a, b in glance(new):
+        if any(k in a.lower() for k in keys): return b
+    return None
+
+def old_blocks(c):
+    """Sections written for the first version of the site: syllabus, careers, fees."""
     ov = ""
-    if c.get("overview"): ov += f'<p style="margin-bottom:1rem"><b style="color:var(--ink)">Overview.</b> {c["overview"]}</p>'
-    if c.get("eligibility"): ov += f'<div class="card" style="background:var(--mist);margin-bottom:1.2rem"><span class="tag">Eligibility</span><p class="mt-1" style="color:var(--text)">{c["eligibility"]}</p></div>'
-    if c.get("specialisations") and c["group"] == "UG": ov += f'<h3 style="margin:1rem 0 .6rem">Specialisations</h3>{lst(c["specialisations"])}'
-    if c.get("syllabus"): ov += '<h3 style="margin:1rem 0 .8rem">Syllabus</h3><div class="sem-grid">' + "".join(f'<div class="sem"><div class="t">{a}</div><p>{b}</p></div>' for a, b in c["syllabus"]) + "</div>"
-    if c.get("syllabus_text"): ov += f'<h3 style="margin:1rem 0 .6rem">Syllabus</h3><p>{c["syllabus_text"]}</p>'
-    if c.get("study"): ov += f'<h3 style="margin:1rem 0 .6rem">{c.get("study_label", "What you study")}</h3><p>{c["study"][0].upper() + c["study"][1:]}</p>'
-    if c.get("electives"): ov += '<h3 style="margin:1.4rem 0 .8rem">Electives</h3><div class="sem-grid">' + "".join(f'<div class="sem"><div class="t">{a}</div><p>{b}</p></div>' for a, b in c["electives"]) + "</div>"
-    if c.get("specialisations") and c["group"] != "UG": ov += '<h3 style="margin:1.4rem 0 .6rem">Specialisations</h3>' + '<div class="pills">' + "".join(f'<span class="pill">{x}</span>' for x in c["specialisations"]) + "</div>"
+    if c.get("answer") and c["slug"] in COURSE: ov += f'<p>{c["answer"]}</p>'
+    if c.get("overview"): ov += f'<p>{c["overview"]}</p>'
+    if c.get("eligibility"): ov += f'<div class="callout"><h3>Eligibility</h3><p>{c["eligibility"]}</p></div>'
+    if c.get("specialisations") and c["group"] == "UG": ov += f'<h3 class="subh">Specialisations</h3>{lst(c["specialisations"])}'
+    if c.get("syllabus"): ov += '<h3 class="subh">Syllabus</h3><div class="sem-grid">' + "".join(f'<div class="sem"><div class="t">{a}</div><p>{b}</p></div>' for a, b in c["syllabus"]) + "</div>"
+    if c.get("syllabus_text"): ov += f'<h3 class="subh">Syllabus</h3><p>{c["syllabus_text"]}</p>'
+    if c.get("study"): ov += f'<h3 class="subh">{c.get("study_label", "What you study")}</h3><p>{c["study"][0].upper() + c["study"][1:]}</p>'
+    if c.get("electives"): ov += '<h3 class="subh">Electives</h3><div class="sem-grid">' + "".join(f'<div class="sem"><div class="t">{a}</div><p>{b}</p></div>' for a, b in c["electives"]) + "</div>"
+    if c.get("specialisations") and c["group"] != "UG": ov += '<h3 class="subh">Specialisations</h3><div class="pills">' + "".join(f'<span class="pill">{x}</span>' for x in c["specialisations"]) + "</div>"
     if c.get("addons"):
-        ov += '<h3 style="margin:1.4rem 0 .8rem">Add-ons</h3><div class="grid">' + "".join(
+        ov += '<h3 class="subh">Add-ons</h3><div class="grid">' + "".join(
             f'<div class="addon"><span class="h">{a[1]}</span><div><b>{a[0]}</b>{f"<p>{a[2]}</p>" if len(a) > 2 else ""}</div></div>' for a in c["addons"]) + "</div>"
         if c.get("addon_note"): ov += note(c["addon_note"])
-    if c.get("addons_list"): ov += f'<h3 style="margin:1.4rem 0 .6rem">Add-on{"s" if len(c["addons_list"]) > 1 else ""}</h3><div class="pills">' + "".join(f'<span class="pill">{x}</span>' for x in c["addons_list"]) + "</div>"
-    secs.append(f'<section id="overview">{H("Overview and syllabus")}{ov}</section>')
-    # Why / careers / higher
+    if c.get("addons_list"): ov += f'<h3 class="subh">Add-on{"s" if len(c["addons_list"]) > 1 else ""}</h3><div class="pills">' + "".join(f'<span class="pill">{x}</span>' for x in c["addons_list"]) + "</div>"
     trio = ""
     if c.get("why"): trio += f'<div class="card"><h3>Why choose it</h3><p>{c["why"][0].upper() + c["why"][1:]}</p></div>'
     if c.get("careers"): trio += f'<div class="card"><h3>Careers</h3><p>{c["careers"][0].upper() + c["careers"][1:]}</p></div>'
     if c.get("higher"): trio += f'<div class="card"><h3>{c.get("higher_label", "Higher study")}</h3><p>{c["higher"][0].upper() + c["higher"][1:]}</p></div>'
-    secs.append(f'<section id="careers">{H("Why choose it, careers and higher study")}<div class="trio">{trio}</div>{note(CAREER_NOTE)}</section>')
-    # Fees
     fb = f'<div class="btn-row">{ENQ("Request Fee Details", "primary")}</div>' if c.get("fee_btn") else ""
-    secs.append(f'<section id="fees">{H("Fees")}{c["fees"]}{fb}{note(FEE_NOTE)}</section>')
-    # How to apply
-    secs.append(f'''<section id="apply">{H("How to apply")}<ol class="apply-steps"><li>Choose your course.</li><li>Fill the online application.</li><li>Upload your documents.</li><li>Complete the payment shown for your application.</li><li>Attend document verification and join.</li></ol>
-<div class="card mt-1" style="background:var(--mist)"><span class="tag">Documents</span><p class="mt-1" style="color:var(--text)">SSLC certificate, qualifying examination mark lists, transfer certificate, conduct certificate, identity proof, passport size photographs and category certificates where applicable.</p></div></section>''')
-    if c["faqs"]: secs.append(f'<section id="faqs">{H("FAQs")}{faq(c["faqs"])}</section>')
-    rel = c["related"] or [x["slug"] for x in COURSES if x["group"] == c["group"] and x["slug"] != c["slug"]][:6]
-    secs.append(f'<section id="related">{H("Related courses")}<div class="related">' + "".join(f'<a href="/courses/{s}">{BY[s]["name"]}<span>{I["arrow"]}</span></a>' for s in rel) + "</div></section>")
+    return (ov, f'<div class="trio">{trio}</div>{note(CAREER_NOTE)}' if trio else "", f'{c["fees"]}{fb}{note(FEE_NOTE)}' if c["fees"] else "")
 
-    toc = "".join(f'<a href="#{i}">{t}</a>' for i, t in [("overview", "Overview and syllabus"), ("careers", "Careers and higher study"), ("fees", "Fees"), ("apply", "How to apply")] + ([("faqs", "FAQs")] if c["faqs"] else []) + [("related", "Related courses")])
-    side = f'''<aside class="aside-card">
- <div class="card"><span class="tag">{c["level"]}</span><h3 style="margin:.8rem 0 .6rem">{c["name"]}</h3>
-  <dl class="kv" style="font-size:.9rem;display:grid;grid-template-columns:auto 1fr;gap:.4rem .8rem"><dt style="color:var(--muted)">Duration</dt><dd>{c["duration"]}</dd><dt style="color:var(--muted)">Entry</dt><dd>{c["entry"]}</dd><dt style="color:var(--muted)">Institution</dt><dd>{c["inst"]}</dd><dt style="color:var(--muted)">Total fee</dt><dd class="mono" style="color:var(--navy);font-weight:600">{c["fee"]}</dd></dl>
-  <div class="grid" style="gap:.6rem;margin-top:1.2rem">{"".join(course_btn(b).replace('class="btn', 'style="justify-content:center" class="btn') for b in c["buttons"])}</div></div>
- <div class="card toc"><span class="tag" style="margin-bottom:.6rem">On this page</span>{toc}</div>
-</aside>'''
-    hero_btns = A("Apply Now", "/apply") + f'<a class="btn btn-light" href="#" data-toast="The brochure will be available for download soon.">Download Brochure</a>'
-    body = phero(c["h1"], [("Courses", "/courses"), (c["name"], None)], sub=c.get("sub"),
-                 lead=f'<b style="color:#fff">Quick answer:</b> {c["answer"]}', btns=hero_btns, facts=c["facts"], eyebrow=GROUP_CRUMB[c["group"]])
-    body += f'<section class="sec"><div class="wrap course-layout"><div class="course-main">{"".join(secs)}</div>{side}</div></section>'
-    body += closing("Your future starts here.")
-    page(f'courses/{c["slug"]}', c["title"], c["meta"], body, kw=c["kw"], active="/courses")
+APPLY_BLOCK = '''<ol class="apply-steps two"><li>Choose your course.</li><li>Fill the online application.</li><li>Upload your documents.</li><li>Complete the payment shown for your application.</li><li>Attend document verification and join.</li></ol>
+<div class="callout"><h3>Documents</h3><p>SSLC certificate, qualifying examination mark lists, transfer certificate, conduct certificate, identity proof, passport size photographs and category certificates where applicable.</p></div>'''
+
+# extra links from a programme page to its university pathways
+PATHWAYS = {"bba": ["bba-mg-university", "bba-ktu", "bba-honours"], "mba": ["mba-mg-university", "mba-ktu", "mba-shipping-logistics"], "bca": ["bca-ktu", "mca"], "bcom": ["bcom-honours"],
+            "bba-honours": ["bba-mg-university", "bba-ktu"], "bcom-honours": ["bcom"]}
+def pathway_cards(slugs):
+    out = ""
+    for i, s_ in enumerate(slugs):
+        c = BY[s_]; alt = C2.pics_for(c["slug"])
+        out += f'<a class="xcard" href="/courses/{c["slug"]}">{photo([alt[0], "library", alt[1]][i % 3], small=True, tag=False)}<span class="xb"><span class="lv">{c["duration"]}</span><b>{c["name"]}</b><span class="xgo">Total fee: {c["fee"]} {I["arrow"]}</span></span></a>'
+    return f'<div class="xgrid in">{out}</div>'
+
+def course_page(slug, new=None, c=None):
+    """One layout for every course: 2027-28 copy where it exists, joined with the first-version details."""
+    combo = COMBO.get(slug)
+    pics = C2.pics_for(slug)
+    secs, ids, faqs = [], set(), []       # (id, title, html)
+    def add(title, inner, pair=None):
+        i = C2.slug(title); k = i; n = 2
+        while k in ids: k = f"{i}-{n}"; n += 1
+        ids.add(k); secs.append([k, title, inner, pair])
+    def add_faq(q, a):
+        for x in faqs:
+            if C2.norm(x[0]) == C2.norm(q):
+                if C2.norm(re.sub("<.*?>", "", a)) not in C2.norm(re.sub("<.*?>", "", x[1])): x[1] += "<br><br>" + a
+                return
+        faqs.append([q, a])
+    old = old_blocks(c) if c else ("", "", "")
+    if new:
+        body = []
+        for h, bl in new.sections:
+            if C2.kind(bl) == "faq" or (h.lower().startswith(("faq", "frequently")) and len(bl) < 3):
+                for t in C2.tokens(bl):
+                    if t[0] == "q": add_faq(t[1], t[2])
+                left = [b for b in bl if C2.tokens([b])[0][0] != "q"]
+                if left: body.append((h, left))
+            else: body.append((h, bl))
+        figs = [photo(pics[1], "wide"), photo(pics[2], "wide")]
+        for k, hs, inner in C2.course_sections(body):
+            if k == "pair": add(hs[0], inner[0], (hs[1], inner[1]))
+            else:
+                x = inner[0]
+                if hs[0] == "Detailed overview" and figs: x = figs.pop(0) + x
+                elif hs[0] in ("Placement support",) and figs: x = figs.pop(0) + x
+                add(hs[0], x)
+            if "What the programme covers" in hs and old[0]: add("Overview and syllabus", old[0]); old = ("",) + old[1:]
+            if "Industry demand and future scope" in hs and old[1]: add("Why choose it, careers and higher study", old[1]); old = (old[0], "", old[2])
+    if old[0]: add("Overview and syllabus", (photo(pics[1], "wide") if not new else "") + old[0])
+    if old[1]: add("Why choose it, careers and higher study", old[1])
+    if slug in PATHWAYS: add("Choose your pathway", pathway_cards(PATHWAYS[slug]))
+    rel = C2.combos_for(slug) if not combo else []
+    if rel: add("Add-on combinations", f'<p>Each add-on route has its own page with the curriculum, hours and career paths.</p><div class="xgrid in">{"".join(combo_card(u, C2.addon_name(u)) for u in rel)}</div>')
+    if old[2]: add("Fees", old[2])
+    elif not combo: add("Fees", f'<p>Admissions can share the present fee details for this programme.</p><div class="btn-row">{ENQ("Request Fee Details", "primary")}</div>{note(FEE_NOTE)}')
+    add("How to apply", APPLY_BLOCK)
+    if c:
+        for q, a in c["faqs"]: add_faq(q, a)
+    if faqs: add("Frequently asked questions", '<div class="faq">' + "".join(f"<details><summary>{esc(q)}</summary><p>{a}</p></details>" for q, a in faqs) + "</div>")
+    # related
+    if combo:
+        base = C2.base_of(slug); sib = [u for u in COMBO if COMBO[u][0] == combo[0] and u != slug]
+        links = f'<a href="/courses/{base}">{esc(COURSE[base].name)}<span>{I["arrow"]}</span></a>'
+        add("More add-on routes", f'<div class="related">{links}</div><div class="xgrid in">{"".join(combo_card(u, C2.addon_name(u)) for u in sib)}</div>')
+    else:
+        r = (c and c["related"]) or [x["slug"] for x in COURSES if x["group"] == (c["group"] if c else "DIP") and x["slug"] != slug][:6]
+        if slug in ("bba", "mba"): r = [x for x in ("bcom", "bca", "bba-honours", "bcom-honours", "mba-mg-university", "msw", "mca") if x not in PATHWAYS[slug] and x != slug][:4]
+        add("Related courses", '<div class="related">' + "".join(f'<a href="/courses/{BY[s_]["slug"]}">{BY[s_]["name"]}<span>{I["arrow"]}</span></a>' for s_ in r) + "</div>")
+
+    html_ = ""; n = 0; toc = ""
+    for k, t, inner, pair in secs:
+        n += 1; toc += f'<a href="#{k}">{esc(t)}</a>'
+        if pair:
+            k2 = C2.slug(pair[0]) + "-b"; toc += f'<a href="#{k2}">{esc(pair[0])}</a>'
+            html_ += f'<section class="cpair"><article id="{k}"><h2><span class="n">{n:02d}</span>{esc(t)}</h2>{inner}</article><article id="{k2}"><h2><span class="n">{n+1:02d}</span>{esc(pair[0])}</h2>{pair[1]}</article></section>'; n += 1
+        else: html_ += f'<section id="{k}" class="stack"><h2><span class="n">{n:02d}</span>{esc(t)}</h2>{inner}</section>'
+    name = c["name"] if c else new.name.split(" (MG and KTU)")[0]
+    if c:
+        kv = [("Duration", c["duration"]), ("Entry", c["entry"]), ("Institution", c["inst"]), ("Total fee", c["fee"])]; level = c["level"]; cta = c["buttons"]
+    else:
+        kv = [(a, b) for a, b in glance(new) if len(b) < 90][1:6]; level = combo[1] + " with add-on" if combo else ("Diploma" if slug == "lateral-entry" else GROUP_CRUMB["PG" if slug == "mba" else "UG"])
+        cta = ["Apply Now", "Request Fee Details"]
+    side = f'''<aside class="aside-card"><div class="card"><span class="tag">{level}</span><h3>{esc(name)}</h3>
+  <dl class="akv">{"".join(f"<div><dt>{a}</dt><dd>{esc(b)}</dd></div>" for a, b in kv)}</dl>
+  <div class="abtns">{"".join(course_btn(b) for b in cta)}</div></div>
+ <nav class="card toc" aria-label="On this page"><span class="tag">On this page</span><div class="toc-list">{toc}</div></nav></aside>'''
+    if new:
+        facts = c["facts"] if c and c["facts"] else [b for a, b in glance(new)[1:] if len(b) < 44][:4]
+        cr = [("Courses", "/courses")] + ([(COURSE[C2.base_of(slug)].name.split(" (MG")[0], "/courses/" + C2.base_of(slug))] if combo else []) + [(esc(C2.addon_name(slug)) if combo else esc(name), None)]
+        body = phero(new.h1, cr, sub=new.hero, lead=c.get("sub") if c else None, btns=btns(new.buttons), facts=facts, eyebrow=level, img=pics[0]) + quick_band(new)
+        title, meta, kw, ld = new.title, new.meta, new.kw, [faq_ld([(q, re.sub("<.*?>", " ", a)) for q, a in faqs])]
+    else:
+        body = phero(c["h1"], [("Courses", "/courses"), (c["name"], None)], sub=c.get("sub"), btns=btns(["Apply Now", "Download Brochure", "Talk to Admissions"]), facts=c["facts"], eyebrow=GROUP_CRUMB[c["group"]], img=pics[0])
+        body += f'''<section class="qa-band"><div class="wrap"><div class="qa reveal"><span class="qa-ico">{I["spark"]}</span><div><span class="eyebrow">Quick answer</span><p>{c["answer"]}</p></div></div></div></section>'''
+        title, meta, kw, ld = c["title"], c["meta"], c["kw"], [faq_ld([(q, re.sub("<.*?>", " ", a)) for q, a in faqs])] if faqs else []
+    ld.append({"@context": "https://schema.org", "@type": "Course", "name": new.h1 if new else c["h1"], "description": meta,
+               "provider": {"@type": "EducationalOrganization", "name": "Jai Bharath Group of Educational Institutions", "sameAs": "https://www.jaibharathengg.com/"}})
+    body += f'<section class="sec"><div class="wrap course-layout"><div class="course-main">{html_}</div>{side}</div></section>'
+    body += closing(new.close or f"Start your {combo[1] if combo else name} journey at Jai Bharath.", [(b, None, None) for b in new.close_btns]) if new else closing("Your future starts here.")
+    page(f"courses/{slug}", title, meta, body, kw=kw, active="/courses", ld=ld)
+
+for c in COURSES: course_page(c["slug"], COURSE.get(c["slug"]), c)
+for u, new in COURSE.items():
+    if u not in {c["slug"] for c in COURSES}: course_page(u, new)
 
 # ================================================================== ADMISSIONS
 ELIG = [("Polytechnic diploma", "SSLC or equivalent, eligible for higher studies"), ("UG degree", "Plus Two or equivalent, as the university prescribes"),
         ("B.Tech", "Plus Two with Physics, Mathematics and a prescribed third subject; KEAM norms"), ("Diploma in Health Inspector", "Plus Two or equivalent"),
         ("MBA", "Recognised degree and a valid KMAT, CMAT or CAT score"), ("MSW", "Recognised bachelor's degree")]
-adm = phero("Admissions 2026–27", [("Admission", None)], lead="Eligibility, documents, steps and online application for admission to Jai Bharath, Ernakulam.", btns=A("Apply Online", "/apply") + ENQ("Request Counselling", "light")) + f'''
+adm = phero("Admissions 2027–28", [("Admission", None)], lead="Eligibility, documents, steps and online application for admission to Jai Bharath, Ernakulam.", btns=A("Apply Online", "/apply") + ENQ("Request Counselling", "light")) + f'''
 <section class="sec"><div class="wrap">
  {head("Eligibility at a glance", "Who can apply")}
  <div class="table-wrap reveal"><table class="data"><thead><tr><th>Programme</th><th>Basic qualification</th></tr></thead><tbody>{"".join(f"<tr><td><b>{a}</b></td><td>{b}</td></tr>" for a, b in ELIG)}</tbody></table></div>
@@ -579,8 +830,8 @@ adm = phero("Admissions 2026–27", [("Admission", None)], lead="Eligibility, do
  <div class="btn-row">{A("Apply Online", "/apply")}{ENQ("Request Counselling")}</div></div>
  <div class="card reveal" style="background:var(--mist)"><span class="tag">Documents</span><p class="mt-1" style="color:var(--text)">SSLC certificate, qualifying examination mark lists, transfer certificate, conduct certificate, identity proof, passport size photographs and category certificates where applicable.</p>{note(FEE_NOTE)}</div>
 </div></section>'''
-page("admissions", "Admission 2026–27 | Apply Online | Jai Bharath Perumbavoor",
-     "Eligibility, documents, steps and online application for admission to Jai Bharath, Ernakulam.", adm, kw="college admission 2026 Ernakulam, online admission Kerala")
+page("admissions", "Admission 2027–28 | Apply Online | Jai Bharath Perumbavoor",
+     "Eligibility, documents, steps and online application for admission to Jai Bharath, Ernakulam.", adm, kw="college admission 2027 Ernakulam, online admission Kerala")
 
 sch = phero("Scholarships", [("Admission", "/admissions"), ("Scholarships", None)]) + f'''
 <section class="sec"><div class="wrap split top">
@@ -657,28 +908,28 @@ life = phero("Life at Jai Bharath", [("Campus", None), ("Campus Life", None)], b
 </div></section>'''
 page("campus-life", "Campus Life, Clubs and Events | Jai Bharath", "Arts, sports, clubs and community activities for students at Jai Bharath.", life)
 
-GAL = [("Campus", "campus", "JB Campus, Arackappady, Perumbavoor"), ("Campus", "campus", "Main auditorium"), ("Classrooms and Labs", "labs", "Computer lab — programming, data and security practice"),
-       ("Classrooms and Labs", "labs", "Engineering workshop"), ("Classrooms and Labs", "labs", "Robotics and Automation Division"), ("Classrooms and Labs", "labs", "Central library"),
-       ("Events", "events", "JB Fest — our annual flagship technical fest"), ("Events", "events", "Workshops and seminars"), ("Arts and Sports", "arts", "Annual arts fest"),
-       ("Arts and Sports", "arts", "Sports on campus"), ("Community", "community", "NSS unit — community outreach"), ("Community", "community", "JB Kootam student community")]
-ART = ["radial-gradient(circle at 30% 30%,#10A5F4,transparent 55%),linear-gradient(135deg,#022E88,#000F33)",
-       "radial-gradient(circle at 70% 20%,#6CCBFA,transparent 50%),linear-gradient(160deg,#0A3CA6,#000F33)",
-       "radial-gradient(circle at 50% 80%,#10A5F4,transparent 55%),linear-gradient(200deg,#041A52,#022E88)"]
+GAL = [("Campus", "campus", "Walkways between classes", "campus"), ("Campus", "campus", "Main auditorium", "auditorium"), ("Campus", "campus", "Hostel rooms", "hostel"), ("Campus", "campus", "College bus service", "transport"),
+       ("Classrooms and Labs", "labs", "Computer lab: programming, data and security practice", "computing"), ("Classrooms and Labs", "labs", "Engineering workshop", "polytechnic"),
+       ("Classrooms and Labs", "labs", "Robotics and Automation Division", "robotics"), ("Classrooms and Labs", "labs", "Central library", "library"), ("Classrooms and Labs", "labs", "Classroom teaching", "lecture"),
+       ("Classrooms and Labs", "labs", "Electronics and IoT practice", "iot"), ("Classrooms and Labs", "labs", "CNC machining practice", "cnc"), ("Classrooms and Labs", "labs", "Civil site and survey practice", "civil"),
+       ("Events", "events", "JB Fest, our annual flagship technical fest", "techfest"), ("Events", "events", "Workshops and seminars", "management"), ("Arts and Sports", "arts", "Annual arts fest", "artsfest"),
+       ("Arts and Sports", "arts", "Sports on campus", "sports"), ("Community", "community", "NSS unit: community outreach", "volunteer"), ("Community", "community", "JB Kootam student community", "campuslife")]
 gal = phero("Gallery", [("Campus", None), ("Gallery", None)], lead="Photos of the Jai Bharath campus, labs, events and student life.") + f'''
 <section class="sec"><div class="wrap">
  <div class="tabs" data-tabs><button class="tab on" data-k="all">All</button>{"".join(f'<button class="tab" data-k="{k}">{t}</button>' for t, k in [("Campus", "campus"), ("Classrooms and Labs", "labs"), ("Events", "events"), ("Arts and Sports", "arts"), ("Community", "community")])}</div>
- <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" role="img" aria-label="{esc(cap)}"><div class="art" style="background:{ART[i % 3]}"></div><span class="tg">{t}</span><div class="ph">{I["image"]}</div><figcaption>{cap}</figcaption></figure>' for i, (t, k, cap) in enumerate(GAL))}</div>
+ <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" >{photo(im, tag=False)}<span class="tg">{t}</span><span class="ill">Illustrative image</span><figcaption>{cap}</figcaption></figure>' for t, k, cap, im in GAL)}</div>
+ {note("The pictures shown here are illustrative images, not photographs of the Jai Bharath campus. Campus photographs will replace them.")}
 </div></section>'''
 page("gallery", "Campus Photo Gallery | Jai Bharath", "Photos of the Jai Bharath campus, labs, events and student life.", gal)
 
 news = phero("News and events", [("News", None)]) + f'''
 <section class="sec"><div class="wrap"><article class="news-feature reveal">
- <div class="nf-body"><div class="badge-row"><span class="tag">Admissions</span><span class="tag">2026–27</span><span class="nf-live mono"><i></i>Open now</span></div>
-  <h2>Admissions open for 2026–27.</h2>
+ <div class="nf-body"><div class="badge-row"><span class="tag">Admissions</span><span class="tag">2027–28</span><span class="nf-live mono"><i></i>Open now</span></div>
+  <h2>Admissions open for 2027–28.</h2>
   <p>Applications are invited for degree, postgraduate, engineering and diploma programmes. Apply online or visit the admission office.</p>
   <div class="btn-row">{A("Apply Online", "/apply")}{A("Contact Us", "/contact", "ghost")}</div></div>
  <div class="nf-side tech-bg"><span class="glow2"></span>
-  <span class="mono nf-k">// session</span><b class="nf-year mono">2026–27</b>
+  <span class="mono nf-k">// session</span><b class="nf-year mono">2027–28</b>
   <ul class="nf-list">{"".join(f'<li><span class="mono">{k}</span>{v}</li>' for k, v in [("01", "Degree"), ("02", "Postgraduate"), ("03", "Engineering"), ("04", "Diploma")])}</ul>
  </div>
 </article></div></section>'''
@@ -689,7 +940,7 @@ acc = phero("Approvals and disclosures", [("About", "/about"), ("Approvals and D
 <section class="sec"><div class="wrap split top">
  <div class="prose reveal"><p>This page presents institution-wise affiliation and approval documents, committees, anti-ragging information and grievance redressal.</p>
  {note("Ragging in any form is prohibited. Students may report concerns to the institution's anti-ragging committee or grievance cell.", warn=True)}</div>
- <div class="doc-list reveal">{"".join(f'<a href="#" data-toast="This document will be published here soon.">{t}<span>PDF</span></a>' for t in ["Affiliation orders", "Approval letters", "Mandatory disclosure", "Committee details"])}</div>
+ <div class="doc-list reveal" id="documents">{"".join(f'<a href="#" data-toast="This document will be published here soon.">{t}<span>PDF</span></a>' for t in ["Affiliation orders", "Approval letters", "Mandatory disclosure", "Committee details"])}</div>
 </div></section>'''
 page("accreditations", "Affiliations and Mandatory Disclosures | Jai Bharath", "Affiliation, approval and statutory information of Jai Bharath institutions.", acc)
 
@@ -710,7 +961,7 @@ cards = [("Admissions", [ADMIT_TEL, PHONE, LAND], [EMAIL]), ("Arts and Science",
          ("WhatsApp", [], [])]
 def ccard(t, phones, mails):
     inner = "".join(f'<a href="tel:{tel(p)}">{p}</a>' for p in phones) + "".join(f'<a href="mailto:{m}">{m}</a>' for m in mails)
-    if t == "WhatsApp": inner = f'<a href="{WA_L}" target="_blank" rel="noopener">{WA}</a><span style="color:var(--muted);font-size:.9rem">Office hours: [Hours]</span>'
+    if t == "WhatsApp": inner = f'<a href="{WA_L}" target="_blank" rel="noopener">{WA}</a>'
     return f'<div class="card reveal"><b>{t}</b>{inner}</div>'
 con = phero("Contact us", [("Contact", None)], lead="We are happy to help students and parents choose the right course.",
             btns=ENQ("Send Enquiry", "primary") + A("Get Directions", MAPS, "light", False) + ENQ("Request a Call Back", "light")) + f'''
@@ -721,7 +972,7 @@ con = phero("Contact us", [("Contact", None)], lead="We are happy to help studen
 page("contact", "Contact Jai Bharath | Arackappady, Perumbavoor", "Address, phone, email, directions and enquiry form for Jai Bharath admissions.", con)
 
 # ================================================================== INSTITUTIONS
-insts = phero("Jai Bharath Group of Educational Institutions", [("Institutions", None)], lead="One group, six places to learn. Choose the institution that matches your goal.") + f'''
+insts = phero("Jai Bharath Group of Educational Institutions", [("Institutions", None)], lead="One group, six places to learn. Choose the institution that matches your goal.", img="campus") + f'''
 <section class="sec"><div class="wrap"><div class="grid g3">{"".join(f'<a class="card reveal inst-card" href="{h}"><div class="ico">{I[ic]}</div><h3>{t}</h3><span class="link-arrow">Explore {I["arrow"]}</span></a>' for t, h, ic in [
  ("Engineering and Technology", "/institutions/engineering", "cpu"), ("Arts and Science", "/institutions/arts-and-science", "book"), ("Management Studies", "/institutions/management-studies", "chart"),
  ("Social Work", "/institutions/social-work", "users"), ("Polytechnic", "/institutions/polytechnic", "gear"), ("Para Medicals", "/institutions/para-medicals", "heart")])}</div></div></section>'''
@@ -731,7 +982,7 @@ page("institutions", "Institutions | Jai Bharath Group, Perumbavoor", "Explore t
 GROUP_ICON = {"UG": "book", "PG": "badge", "BTECH": "cpu", "DIP": "gear", "HEALTH": "heart"}
 def course_card(c, label=None):
     fee = f'<b>{c["fee"]}</b>' if c["feeN"] else '<a href="#enquiry" data-open="enquiry-modal">Request Fee Details</a>'
-    return f"""<article class="ccard reveal">
+    return f"""<article class="ccard reveal"><a class="cc-img" href="/courses/{c["slug"]}" tabindex="-1" aria-hidden="true"><img src="/assets/img/photos/{C2.pics_for(c["slug"])[0]}-sm.webp" alt="" loading="lazy" width="640" height="360"></a>
  <div class="cc-top"><span class="cc-ico">{I[GROUP_ICON[c["group"]]]}</span><span class="lv">{c["level"]}</span></div>
  <h3><a href="/courses/{c["slug"]}">{label or c["name"]}</a></h3>
  <div class="cc-meta"><div><span>Duration</span><b>{c["duration"]}</b></div><div><span>Eligibility</span><b>{c["entry"]}</b></div></div>
@@ -750,7 +1001,7 @@ def inst_page(slug, h1, title, meta, kw, lead, groups, contact, btns, extra=""):
                 f'<div class="ig-cards">' + "".join(course_card(BY[s_], n) for n, s_ in items) + "</div></div>" for lab, items in groups)
     panel = f"""<aside class="ipanel reveal"><span class="glow2"></span>
  <span class="eyebrow">Institution</span><h3>{h1}</h3><p>{lead}</p>
- <div class="ip-stats"><div><b class="mono">{total:02d}</b><span>programmes</span></div><div><b class="mono">2026–27</b><span>admissions open</span></div></div>
+ <div class="ip-stats"><div><b class="mono">{total:02d}</b><span>programmes</span></div><div><b class="mono">2027–28</b><span>admissions open</span></div></div>
  <div class="ip-contact"><span class="mono">Admission contact</span>{contact}</div>
  <div class="ip-btns">{btns}</div></aside>"""
     body = phero(h1, [("Institutions", "/institutions"), (h1.replace("Jai Bharath ", ""), None)], lead=lead, btns=btns) + f'''
@@ -797,7 +1048,7 @@ inst_page("para-medicals", "Jai Bharath Institute of Medical Sciences", "Jai Bha
   [("Courses", [("Diploma in Health Inspector", "diploma-health-inspector")])], cl("+91 89215 83695"), A("Apply Now", "/apply") + ENQ("Talk to Admissions"))
 
 # ================================================================== ACADEMICS / COMMUNITY / WELFARE / IQAC
-aca = phero("Academics at Jai Bharath", [("Academics", None)], btns=A("View All Courses", "/courses") + A("Apply Now", "/apply", "light")) + f'''
+aca = phero("Academics at Jai Bharath", [("Academics", None)], btns=A("View All Courses", "/courses") + A("Apply Now", "/apply", "light"), img="lecture") + f'''
 <section class="sec"><div class="wrap">
  <div class="reveal"><span class="eyebrow">Programme levels</span><div class="related mt-1" style="grid-template-columns:repeat(4,1fr)">{"".join(f'<a href="/courses?level={q}">{t}<span>{I["arrow"]}</span></a>' for t, q in [("Diploma", "Polytechnic+Diploma"), ("Undergraduate", "Undergraduate"), ("B.Tech", "B.Tech"), ("Postgraduate", "Postgraduate")])}</div></div>
  <div class="grid g3 mt-3">
@@ -934,6 +1185,7 @@ def rel_links(doc, path):
     def fix(m):
         attr, url = m.group(1), m.group(2)
         mm = re.match(r"([^?#]*)(.*)", url); p, rest = mm.group(1), mm.group(2)
+        p = MOVED.get(p.rstrip("/"), p)
         if p.startswith("assets/"): target = pre + p
         elif p == "": target = pre + "index.html"
         else: target = pre + p.rstrip("/") + "/index.html"
@@ -944,10 +1196,11 @@ def render(p):
     course_js = ""
     if p["head_extra"] == "FINDER":
         data = [dict(slug=c["slug"], name=c["name"], level=c["level"], duration=c["duration"], entry=c["entry"], inst=c["inst"], fee=c["fee"],
-                     feeN=c["feeN"], durN=c["durN"], f=c["f"], url="/courses/" + c["slug"], icon=I[{"UG": "book", "PG": "badge", "BTECH": "cpu", "DIP": "gear", "HEALTH": "heart"}[c["group"]]],
+                     feeN=c["feeN"], durN=c["durN"], f=c["f"], url="/courses/" + c["slug"], img="/assets/img/photos/" + C2.pics_for(c["slug"])[0] + "-sm.webp", icon=I[{"UG": "book", "PG": "badge", "BTECH": "cpu", "DIP": "gear", "HEALTH": "heart"}[c["group"]]],
                      keywords=" ".join(filter(None, [c.get("kw", ""), c.get("answer", ""), c.get("careers", ""), c.get("study", ""), c.get("h1", "")]))) for c in COURSES]
         course_js = f'<script>window.JB_COURSES={json.dumps(data, ensure_ascii=False)};window.JB_APPLY="/apply";</script>'
     robots = '<meta name="robots" content="noindex">' if p["noindex"] else ""
+    ld = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("</", "<" + chr(92) + "/")}</script>\n' for x in p["ld"])
     canon = f'<link rel="canonical" href="https://www.jaibharathengg.com{p["canonical"] or "/" + p["path"]}">'
     kw = f'<meta name="keywords" content="{esc(p["kw"])}">' if p["kw"] else ""
     doc = f'''<!DOCTYPE html>
@@ -958,7 +1211,7 @@ def render(p):
 <title>{esc(p["title"])}</title>
 <meta name="description" content="{esc(p["meta"])}">
 {kw}{robots}{canon}
-<meta property="og:title" content="{esc(p["title"])}"><meta property="og:description" content="{esc(p["meta"])}"><meta property="og:type" content="website">
+{ld}<meta property="og:title" content="{esc(p["title"])}"><meta property="og:description" content="{esc(p["meta"])}"><meta property="og:type" content="website">
 <meta name="theme-color" content="#000F33">
 <link rel="icon" href="/assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -981,10 +1234,28 @@ def render(p):
     if course_js:
         pre = "../" * (p["path"].count("/") + 1)
         doc = re.sub(r'"url": "/courses/([^"]+)"', lambda m: f'"url": "{pre}courses/{m.group(1)}/index.html"', doc)
+        doc = doc.replace('"img": "/assets/', f'"img": "{pre}assets/')
         doc = doc.replace('window.JB_APPLY="/apply"', f'window.JB_APPLY="{pre}apply/index.html"')
     out = os.path.join(ROOT, p["path"], "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(doc)
 
+def redirect(old, new):
+    pre = "../" * (old.count("/") + 1)
+    to = f"{pre}{new}/index.html"
+    doc = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Page moved | Jai Bharath</title><meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.jaibharathengg.com/{new}"><script>location.replace("{to}"+location.search+location.hash)</script>
+<meta http-equiv="refresh" content="0;url={to}"></head><body><p>This page has moved. <a href="{to}">Open the new page</a>.</p></body></html>'''
+    out = os.path.join(ROOT, old, "index.html"); os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w", encoding="utf-8").write(doc)
+
+done = [p["path"] for p in PAGES]
+assert len(done) == len(set(done)), "duplicate page path"
+missing = [u for u in SITE if u not in done] + ["courses/" + u for u in COURSE if "courses/" + u not in done]
+assert not missing, missing
 for p in PAGES: render(p)
+for a, b in MOVED.items(): redirect(a, b)
+with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+            "".join(f'<url><loc>https://www.jaibharathengg.com/{p["path"]}</loc></url>\n' for p in PAGES if not p["noindex"]) + "</urlset>\n")
 print(f"Built {len(PAGES)} pages into {ROOT}")
