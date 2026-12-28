@@ -1267,3 +1267,4 @@ ol{list-style:none}
   .mbar a{padding:4px;font-size:.72rem}
   body{padding-bottom:62px}
 }
+.tcard>.photo img,.xcard .photo img,.kcard.pk>.photo img,.pic-card>.photo img,.photo.wide img{object-position:50% 32%}

@@ -65,27 +65,36 @@ def strip_block(b):
 
 # ------------------------------------------------------------------ photos
 PHOTOS = {
- "campus": "Students walking along a palm-lined college walkway between modern buildings",
+ "campus": "Students and staff in front of the Jai Bharath College of Management and Engineering Technology building",
  "robotics": "Four students assembling a humanoid robot in a robotics laboratory",
- "computing": "Two students discussing code on a monitor in a computer lab",
- "lecture": "A lecturer in a saree speaking to students in a tiered classroom",
- "management": "A management student presenting a case study to classmates in a seminar room",
+ "computing": "Students working at computers in a Jai Bharath computer lab while a teacher speaks",
+ "lecture": "A speaker explaining machine learning to students in the seminar hall at Jai Bharath",
+ "management": "Jai Bharath MBA students in formal wear with their guests and faculty",
  "socialwork": "Two social work students listening to village residents on a veranda",
  "polytechnic": "An instructor showing polytechnic students how to use a lathe",
  "health": "Health inspector trainees collecting a water sample beside a village water source",
  "admission": "An admissions counsellor explaining options to a student and parents",
  "library": "Students reading at long tables in a bright college library",
- "auditorium": "Students in a college auditorium watching a speaker on stage",
+ "auditorium": "Guests on stage at the welcome programme for the 2025-27 MBA batch",
  "hostel": "A furnished hostel room with two beds, study desks and a window",
  "transport": "Students boarding a college bus on a campus road",
- "campuslife": "Five students talking and laughing on the campus steps",
+ "campuslife": "Jai Bharath students and a teacher standing together outdoors",
  "techfest": "Students demonstrating wheeled robots and a drone at a technical fest",
- "artsfest": "Students performing a Kerala classical group dance on stage",
+ "artsfest": "Staff in Kerala dress around a large flower carpet during Onam at Jai Bharath",
  "sports": "Students playing football on a campus ground",
+ "gate": "The Jai Bharath main entrance gate with the college building behind it",
+ "convocation": "Graduates and faculty in gowns on the college steps",
+ "atrium": "Students holding certificates with faculty in the college lobby",
+ "kif": "Jai Bharath students at the Kerala Innovation Festival",
+ "nipm": "Guests on stage at the NIPM student chapter inauguration",
+ "newyear": "Students and staff at the New Year 2025 celebration on campus",
+ "christmas": "Students and staff in Santa hats at the Christmas celebration",
+ "outbound": "Students in a team challenge during outbound training",
+ "ngil": "Jai Bharath MBA students in helmets at NITTA Gelatin India Limited",
  "nssgroup": "Jai Bharath NSS volunteers gathered for a group photo at their camp",
  "nssteam": "Six Jai Bharath NSS volunteers smiling outside a building at their camp",
  "nsscamp": "NSS camp members seated around a courtyard lit by candles at night",
- "placement": "A graduate shaking hands with an interviewer in an office",
+ "placement": "Jai Bharath MBA graduates in caps and gowns with a teacher",
  "datascience": "A student studying data visualisations on a large screen",
  "cybersecurity": "Students monitoring screens in a security operations room",
  "forensics": "A student examining an opened hard drive and a phone as digital evidence",
@@ -98,15 +107,37 @@ PHOTOS = {
  "automation": "Students programming an industrial robot arm beside a conveyor",
  "inspection": "A trainee checking a welded pipe with an ultrasonic testing probe",
  "marketing": "Students filming a short product video in a studio",
- "finance": "Commerce students analysing financial charts at a desk",
+ "finance": "A visiting faculty member speaking to students about the Union Budget",
  "aviation": "Airport ground staff trainees in a terminal with an aircraft outside",
- "logistics": "Logistics trainees using a tablet and scanner in a warehouse",
- "analytics": "Business students discussing dashboards on a large screen",
+ "logistics": "Jai Bharath MBA students wearing safety helmets on an industrial visit",
+ "analytics": "Students and faculty at the Power BI masterclass at Jai Bharath",
  "psychology": "A psychology student taking notes during a counselling practice session",
 }
 
-# real photographs, from the college's own Instagram; everything else is illustrative
-REAL = {"nssgroup": "NSS camp", "nssteam": "NSS camp", "nsscamp": "NSS camp"}
+# real photographs, from the college newsletter (Chronicles 2025) and Instagram; everything else is illustrative
+REAL = {"campus": "Jai Bharath campus",
+        "lecture": "Expert talk on AI",
+        "computing": "Computer lab",
+        "management": "MBA students",
+        "auditorium": "MBA welcome programme",
+        "artsfest": "Onam celebration",
+        "campuslife": "Student life",
+        "placement": "Graduation day",
+        "finance": "Union Budget talk",
+        "analytics": "Power BI masterclass",
+        "logistics": "Industrial visit",
+        "gate": "Main gate",
+        "convocation": "Graduation day",
+        "atrium": "College lobby",
+        "kif": "Kerala Innovation Festival",
+        "nipm": "NIPM student chapter",
+        "newyear": "New Year celebration",
+        "christmas": "Christmas celebration",
+        "outbound": "Outbound training",
+        "ngil": "Industrial visit, NGIL",
+        "nssgroup": "NSS camp",
+        "nssteam": "NSS camp",
+        "nsscamp": "NSS camp"}
 
 def photo(key, cls="", small=False, eager=False, tag=True):
     f = f"{key}-sm" if small else key
@@ -242,11 +273,11 @@ WORDS = [("why ", "campus"), ("cyber forensic", "forensics"), ("cyber", "cyberse
  ("commerce", "finance"), ("shipping", "logistics"), ("business analytics", "analytics"), ("marketing", "marketing"), ("finance", "finance"), ("human resources", "admission"), ("operations", "logistics"), ("psychology", "psychology"),
  ("management studies", "management"), ("management", "management"), ("bba", "management"), ("mba", "management"), ("social work", "socialwork"), ("polytechnic", "polytechnic"), ("medical", "health"), ("health", "health"),
  ("library", "library"), ("hostel", "hostel"), ("rooms", "hostel"), ("mess", "campuslife"), ("transport", "transport"), ("routes", "transport"), ("day scholar", "transport"), ("location", "transport"), ("reach", "transport"), ("sport", "sports"),
- ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "artsfest"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "techfest"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "nssgroup"), ("outreach", "nssgroup"),
- ("community", "nssgroup"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "automation"), ("internship", "automation"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
+ ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "christmas"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "kif"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "nssgroup"), ("outreach", "nssgroup"),
+ ("community", "nssgroup"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "ngil"), ("internship", "logistics"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
  ("counsel", "psychology"), ("wellbeing", "psychology"), ("mentor", "admission"), ("parent", "admission"), ("famil", "admission"), ("admissions team", "admission"), ("leadership", "lecture"), ("teach", "lecture"), ("learn", "lecture"),
- ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "campuslife"), ("campus", "campus"), ("six institutions", "campus"), ("vision", "campus"), ("mission", "nssgroup")]
-POOL = ["campus", "lecture", "library", "campuslife", "computing", "management", "auditorium", "techfest", "nssgroup", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
+ ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "convocation"), ("campus", "campus"), ("six institutions", "gate"), ("vision", "gate"), ("mission", "nssgroup")]
+POOL = ["campus", "lecture", "library", "campuslife", "computing", "management", "gate", "convocation", "atrium", "kif", "auditorium", "newyear", "techfest", "nssgroup", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
 def wanted(title): return next((v for k, v in WORDS if k in title.lower()), None)
 def fit(title, used, pool=(), keep=()):
     t = title.lower()

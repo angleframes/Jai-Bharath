@@ -276,7 +276,7 @@ PAGE_PICS = {
  "accreditations": ["library", "admission", "lecture", "campus"], "iqac": ["lecture", "analytics", "library", "management", "computing"],
  "institutions/engineering": ["robotics", "computing", "civil", "cnc", "electrical", "techfest", "placement", "campuslife"],
  "institutions/arts-and-science": ["lecture", "computing", "forensics", "psychology", "finance", "artsfest", "placement", "library"],
- "institutions/management-studies": ["management", "analytics", "finance", "logistics", "marketing", "placement", "campuslife"],
+ "institutions/management-studies": ["management", "ngil", "analytics", "finance", "logistics", "marketing", "placement", "campuslife"],
  "institutions/social-work": ["socialwork", "nssgroup", "psychology", "health", "campuslife", "placement"],
  "institutions/polytechnic": ["polytechnic", "cnc", "automobile", "electrical", "civil", "inspection", "sports", "placement"],
  "institutions/para-medicals": ["health", "library", "nssgroup", "lecture", "campuslife", "placement"],
@@ -286,9 +286,9 @@ PAGE_PICS = {
  "campus/facilities": ["library", "auditorium", "computing", "robotics", "hostel", "transport", "sports", "campus"],
  "campus/hostel-and-transport": ["hostel", "transport", "campuslife", "library", "sports", "campus"],
  "campus/campus-life": ["nssteam", "techfest", "artsfest", "sports", "nsscamp", "nssgroup", "auditorium", "robotics"],
- "campus/gallery": ["nssgroup", "campus", "nssteam", "techfest"], "campus/news-and-events": ["techfest", "auditorium", "artsfest", "sports", "nssgroup"],
+ "campus/gallery": ["convocation", "gate", "newyear", "techfest"], "campus/news-and-events": ["kif", "techfest", "auditorium", "artsfest", "sports", "nssgroup"],
  "community": ["nssgroup", "socialwork", "nsscamp", "health", "nssteam", "robotics", "campuslife"], "student-welfare": ["psychology", "campuslife", "lecture", "hostel", "library", "admission", "nssgroup"],
- "placements": ["placement", "management", "computing", "analytics", "marketing", "campuslife", "admission"], "contact": ["campus", "admission", "transport", "campuslife"]}
+ "placements": ["placement", "management", "computing", "analytics", "marketing", "campuslife", "admission"], "contact": ["gate", "admission", "transport", "campuslife"]}
 
 def expand(path, body, new):
     """First-version page + 2027-28 copy: new hero and quick answer, the existing sections, then the new sections."""
@@ -347,7 +347,7 @@ AREAS = [("Computing and cyber", "BCA, B.Sc Computer Science, B.Sc Cyber Forensi
 area_rows = '<div class="area-row head"><span>Area</span><span>Courses</span><span></span></div>' + "".join(
     f'<a class="area-row" href="{h}"><b>{a}</b><span>{c}</span><span class="arr">{I["arrow"]}</span></a>' for a, c, h in AREAS)
 
-NEWS = f'''<section class="sec"><div class="wrap split psplit"><div class="reveal">{photo("techfest", "tall")}</div><div class="reveal stack"><span class="eyebrow">News and events</span><h2>Latest from campus</h2>
+NEWS = f'''<section class="sec"><div class="wrap split psplit"><div class="reveal">{photo("kif", "tall")}</div><div class="reveal stack"><span class="eyebrow">News and events</span><h2>Latest from campus</h2>
 <div class="card"><span class="tag">Admissions</span><h3 style="margin-top:.7rem">Admissions open for 2027–28.</h3><p>Enquiries are open for degree, postgraduate, B.Tech and diploma programmes.</p>{A("All News", "/news", "ghost")}</div></div></div></section>'''
 
 def home_plus(h):
@@ -941,17 +941,38 @@ life = phero("Life at Jai Bharath", [("Campus", None), ("Campus Life", None)], b
 </div></section>'''
 page("campus-life", "Campus Life, Clubs and Events | Jai Bharath", "Arts, sports, clubs and community activities for students at Jai Bharath.", life)
 
-GAL = [("Campus", "campus", "Walkways between classes", "campus"), ("Campus", "campus", "Main auditorium", "auditorium"), ("Campus", "campus", "Hostel rooms", "hostel"), ("Campus", "campus", "College bus service", "transport"),
-       ("Classrooms and Labs", "labs", "Computer lab: programming, data and security practice", "computing"), ("Classrooms and Labs", "labs", "Engineering workshop", "polytechnic"),
-       ("Classrooms and Labs", "labs", "Robotics and Automation Division", "robotics"), ("Classrooms and Labs", "labs", "Central library", "library"), ("Classrooms and Labs", "labs", "Classroom teaching", "lecture"),
-       ("Classrooms and Labs", "labs", "CNC machining practice", "cnc"), ("Classrooms and Labs", "labs", "Civil site and survey practice", "civil"),
-       ("Events", "events", "JB Fest, our annual flagship technical fest", "techfest"), ("Events", "events", "Workshops and seminars", "management"), ("Arts and Sports", "arts", "Annual arts fest", "artsfest"),
-       ("Arts and Sports", "arts", "Sports on campus", "sports"), ("Community", "community", "NSS camp: our volunteers", "nssgroup"), ("Community", "community", "NSS camp: candle night", "nsscamp"), ("Community", "community", "NSS volunteers at camp", "nssteam")]
+GAL = [("Campus", "campus", "College building", "campus"),
+       ("Campus", "campus", "Main gate", "gate"),
+       ("Campus", "campus", "College lobby", "atrium"),
+       ("Campus", "campus", "MBA welcome programme in the seminar hall", "auditorium"),
+       ("Campus", "campus", "Hostel rooms", "hostel"),
+       ("Campus", "campus", "College bus service", "transport"),
+       ("Classrooms and Labs", "labs", "Computer lab", "computing"),
+       ("Classrooms and Labs", "labs", "Expert talk on artificial intelligence", "lecture"),
+       ("Classrooms and Labs", "labs", "Engineering workshop", "polytechnic"),
+       ("Classrooms and Labs", "labs", "Robotics and Automation Division", "robotics"),
+       ("Classrooms and Labs", "labs", "Central library", "library"),
+       ("Classrooms and Labs", "labs", "CNC machining practice", "cnc"),
+       ("Events", "events", "Graduation day, MBA 2023–25 batch", "convocation"),
+       ("Events", "events", "Kerala Innovation Festival", "kif"),
+       ("Events", "events", "Expert talk on the Union Budget", "finance"),
+       ("Events", "events", "Industrial visit", "logistics"),
+       ("Events", "events", "NIPM student chapter inauguration", "nipm"),
+       ("Events", "events", "JB Fest, our annual flagship technical fest", "techfest"),
+       ("Arts and Sports", "arts", "Onam celebration", "artsfest"),
+       ("Arts and Sports", "arts", "Christmas celebration", "christmas"),
+       ("Arts and Sports", "arts", "Sports on campus", "sports"),
+       ("Community", "community", "NSS camp: our volunteers", "nssgroup"),
+       ("Community", "community", "NSS camp: candle night", "nsscamp"),
+       ("Community", "community", "NSS volunteers at camp", "nssteam"),
+       ("Community", "community", "Student life", "campuslife"),
+       ("Community", "community", "New Year celebration", "newyear"),
+       ("Community", "community", "Outbound training", "outbound")]
 gal = phero("Gallery", [("Campus", None), ("Gallery", None)], lead="Photos of the Jai Bharath campus, labs, events and student life.") + f'''
 <section class="sec"><div class="wrap">
  <div class="tabs" data-tabs><button class="tab on" data-k="all">All</button>{"".join(f'<button class="tab" data-k="{k}">{t}</button>' for t, k in [("Campus", "campus"), ("Classrooms and Labs", "labs"), ("Events", "events"), ("Arts and Sports", "arts"), ("Community", "community")])}</div>
  <div class="gallery">{"".join(f'<figure class="gtile reveal" data-k="{k}" >{photo(im, tag=False)}<span class="tg">{t}</span>{"" if im in C2.REAL else "<span class=" + chr(34) + "ill" + chr(34) + ">Illustrative image</span>"}<figcaption>{cap}</figcaption></figure>' for t, k, cap, im in GAL)}</div>
- {note("Pictures marked “Illustrative image” are not photographs of the Jai Bharath campus. The NSS camp pictures are from our college.")}
+ {note("Pictures marked “Illustrative image” are not photographs of the Jai Bharath campus. All other pictures are from our college.")}
 </div></section>'''
 page("gallery", "Campus Photo Gallery | Jai Bharath", "Photos of the Jai Bharath campus, labs, events and student life.", gal)
 
