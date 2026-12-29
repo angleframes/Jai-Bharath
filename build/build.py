@@ -258,9 +258,6 @@ def btn(label, k):
 def btns(labels, rest="light"):
     return "".join(btn(b, "primary" if i == 0 else rest) for i, b in enumerate(labels))
 
-def quick_band(new):
-    return f'''<section class="qa-band"><div class="wrap"><div class="qa reveal"><span class="qa-ico">{I["spark"]}</span><div><span class="eyebrow">Quick answer</span>{C2.render(new.quick)}</div></div></div></section>'''
-
 def faq_ld(items):
     return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
@@ -314,8 +311,8 @@ def expand(path, body, new):
         first_alt = 'class="sec alt"' not in rest.split("<section")[1]
         seen = {pics[0]}
         top = C2.bands(new.sections[:lead_n], label, pics[1:] + pics[:1], first_alt=first_alt, seen=seen)
-        out = h + quick_band(new) + top + rest + C2.bands(new.sections[lead_n:], label, pics[2:] + pics[:2], start=lead_n + 1, first_alt=alt, faq_btns=ctas, seen=seen)
-    else: out = h + quick_band(new) + rest + C2.bands(new.sections, label, pics[1:] + pics[:1], first_alt=alt, faq_btns=ctas)
+        out = h + top + rest + C2.bands(new.sections[lead_n:], label, pics[2:] + pics[:2], start=lead_n + 1, first_alt=alt, faq_btns=ctas, seen=seen)
+    else: out = h + rest + C2.bands(new.sections, label, pics[1:] + pics[:1], first_alt=alt, faq_btns=ctas)
     if path == "contact":
         line = "Apply Now · How to Apply · All Courses · Scholarships · Pay Fees · Hostel and Transport · Placements"
         assert out.count(line) == 1
@@ -851,11 +848,10 @@ def course_page(slug, new=None, c=None):
     if new:
         facts = c["facts"] if c and c["facts"] else [b for a, b in glance(new)[1:] if len(b) < 44][:4]
         cr = [("Courses", "/courses")] + ([(COURSE[C2.base_of(slug)].name.split(" (MG")[0], "/courses/" + C2.base_of(slug))] if combo else []) + [(esc(C2.addon_name(slug)) if combo else esc(name), None)]
-        body = phero(new.h1, cr, sub=new.hero, lead=c.get("sub") if c and c.get("sub") != new.hero else None, btns=btns(new.buttons), facts=facts, eyebrow=level, img=pics[0]) + quick_band(new)
+        body = phero(new.h1, cr, sub=new.hero, lead=c.get("sub") if c and c.get("sub") != new.hero else None, btns=btns(new.buttons), facts=facts, eyebrow=level, img=pics[0])
         title, meta, kw, ld = new.title, new.meta, new.kw, [faq_ld([(q, re.sub("<.*?>", " ", a)) for q, a in faqs])]
     else:
         body = phero(c["h1"], [("Courses", "/courses"), (c["name"], None)], sub=c.get("sub"), btns=btns(["Apply Now", "Download Brochure", "Talk to Admissions"]), facts=c["facts"], eyebrow=GROUP_CRUMB[c["group"]], img=pics[0])
-        body += f'''<section class="qa-band"><div class="wrap"><div class="qa reveal"><span class="qa-ico">{I["spark"]}</span><div><span class="eyebrow">Quick answer</span><p>{c["answer"]}</p></div></div></div></section>'''
         title, meta, kw, ld = c["title"], c["meta"], c["kw"], [faq_ld([(q, re.sub("<.*?>", " ", a)) for q, a in faqs])] if faqs else []
     ld.append({"@context": "https://schema.org", "@type": "Course", "name": new.h1 if new else c["h1"], "description": meta,
                "provider": {"@type": "EducationalOrganization", "name": "Jai Bharath Group of Educational Institutions", "sameAs": "https://www.jaibharathengg.com/"}})
