@@ -12,7 +12,7 @@
 <link rel="icon" href="../../assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css?v=1798515175">
+<link rel="stylesheet" href="../../assets/css/style.css?v=1798523365">
 </head>
 <body>
 <div class="topbar"><div class="wrap">
@@ -28,19 +28,26 @@
 <main id="main">
 <section class="tech-bg page-hero"><span class="glow2"></span><div class="wrap"><div class="ph-grid"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Home</a><span class="sep">/</span><a href="../../admission/how-to-apply/index.html">Admission</a><span class="sep">/</span><span>Pay Fees</span></nav>
 <h1 style="margin-top:0">Pay Fees</h1>
-<p class="sub">A simple, safe way to complete your payments and keep your receipts.</p><p class="lead">Secure online fee payment for Jai Bharath students.</p><div class="btn-row"><a class="btn btn-primary" href="#payform">Pay Fees <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn btn-light" href="#enquiry" data-open="enquiry-modal">Get Help</a><a class="btn btn-light" href="#enquiry" data-open="enquiry-modal">Talk to Admissions</a></div></div><div class="ph-media"><i class="hud a"></i><i class="hud b"></i><figure class="photo "><img src="../../assets/img/photos/finance.webp" alt="A visiting faculty member speaking to students about the Union Budget" width="1280" height="720" decoding="async"><figcaption>Union Budget talk</figcaption></figure></div></div></div></section>
-<section class="sec"><div class="wrap" style="max-width:720px">
-<form novalidate id="payform" class="card" style="padding:36px" data-next="../../payment/success/index.html">
+<p class="sub">A simple, safe way to complete your payments and keep your receipts.</p><p class="lead">The application fee for Jai Bharath is ₹1,000. Enter a coupon code before you pay if you have one.</p><div class="btn-row"><a class="btn btn-primary" href="#payform">Pay Fees <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn btn-light" href="#enquiry" data-open="enquiry-modal">Get Help</a><a class="btn btn-light" href="#enquiry" data-open="enquiry-modal">Talk to Admissions</a></div></div><div class="ph-media"><i class="hud a"></i><i class="hud b"></i><figure class="photo "><img src="../../assets/img/photos/finance.webp" alt="A visiting faculty member speaking to students about the Union Budget" width="1280" height="720" decoding="async"><figcaption>Union Budget talk</figcaption></figure></div></div></div></section>
+<section class="sec"><div class="wrap paywrap">
+<form novalidate id="payform" class="card paycard" data-gateway="">
  <div class="form">
-  <div class="field"><label>Application or admission number</label><input id="appno" name="appno" required placeholder="Enter your application or admission number"></div>
+  <div class="field"><label for="appno">Application number or registered mobile number</label><input id="appno" name="appno" required placeholder="Enter your application or mobile number"></div>
   <button type="button" id="pay-lookup" class="btn btn-ghost">Continue</button>
   <div id="pay-details" hidden>
-   <p style="margin-bottom:1rem">Check your name, course, fee head and amount.</p>
-   <div class="table-wrap"><table class="data" style="min-width:0"><tbody>
-    <tr><td>Reference</td><td class="num" id="pay-ref"></td></tr><tr><td>Name</td><td>—</td></tr><tr><td>Course</td><td>—</td></tr><tr><td>Fee head</td><td>—</td></tr><tr><td>Amount</td><td class="total">—</td></tr></tbody></table></div>
-   <p class="mt-1">Pay by UPI, debit card, credit card or net banking.</p>
+   <h3>Payment summary</h3>
+   <dl class="paysum">
+    <div><dt>Reference</dt><dd id="pay-ref"></dd></div>
+    <div hidden><dt>Name</dt><dd id="pay-name"></dd></div>
+    <div hidden><dt>Course</dt><dd id="pay-course"></dd></div>
+    <div><dt>Application fee</dt><dd class="mono">₹1,000</dd></div>
+    <div class="off" id="pay-off" hidden><dt>Coupon <b class="mono" id="pay-code"></b> <button type="button" id="coupon-x">Remove</button></dt><dd class="mono" id="pay-less"></dd></div>
+    <div class="tot"><dt>Amount to pay</dt><dd class="mono" id="pay-total">₹1,000</dd></div>
+   </dl>
+   <div class="coupon field"><label for="coupon">Coupon code</label><div class="cp-row"><input id="coupon" name="coupon" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter coupon code"><button type="button" class="btn btn-ghost" id="coupon-go">Apply Coupon</button></div><p class="cp-msg" id="coupon-msg" role="status"></p></div>
    <div class="pills mt-1"><span class="pill">UPI</span><span class="pill">Debit card</span><span class="pill">Credit card</span><span class="pill">Net banking</span></div>
-   <button type="submit" class="btn btn-primary mt-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Pay Securely</button>
+   <button type="submit" class="btn btn-primary mt-2" id="pay-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> <span>Pay ₹1,000</span></button>
+   <div class="callout" id="pay-soon" hidden><h3>Online payment is opening soon</h3><p>No money has been taken. To pay <b id="pay-soon-amt"></b> now, contact our admissions team and share your reference.</p><div class="btn-row"><a class="btn btn-primary" href="tel:+919562118591">Call +91 95621 18591</a><a class="btn btn-ghost" href="https://wa.me/917559999197" target="_blank" rel="noopener">WhatsApp</a></div></div>
   </div>
  </div>
 </form>
@@ -78,7 +85,7 @@
    <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6z"/></svg> YouTube</a>
    <a href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.8 2.3h7l4.8 6.4zm-1.2 17.9h1.9L7 4.2H5z"/></svg> X</a></div></div>
  </div>
- <div class="f-word">RISE BEYOND LIMITS</div>
+ <div class="f-wordbox" aria-hidden="true"><div class="f-word">RISE BEYOND LIMITS</div></div>
  <div class="f-bottom"><span>© 2026 Jai Bharath Group of Educational Institutions. All rights reserved.</span>
   <div class="legal"><a href="../../privacy-policy/index.html">Privacy Policy</a><a href="../../terms/index.html">Terms and Conditions</a><a href="../../refund-policy/index.html">Refund and Cancellation</a></div></div>
 </div></footer>
@@ -94,6 +101,6 @@
 </form></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><i>✓</i><span></span></div>
 
-<script src="../../assets/js/main.js?v=1798515175"></script>
+<script src="../../assets/js/main.js?v=1798523365"></script>
 </body>
 </html>

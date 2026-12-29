@@ -210,22 +210,56 @@
     wiz.addEventListener('submit', e => {
       e.preventDefault();
       if (!validate($('#declare').closest('.check'))) return;
-      showToast('Application saved. Continue to fee payment.');
+      const val = n => (wiz.elements[n] || {}).value || '';
+      try { sessionStorage.setItem('jb-application', JSON.stringify({ name: val('name'), course: val('course'), ref: val('mobile') })); } catch (_) {}
+      showToast('Details saved. Continue to the application fee.');
       setTimeout(() => location.href = wiz.dataset.next, 1400);
     });
   }
 
-  /* ---------- Pay fees ---------- */
+  /* ---------- Application fee and coupon ---------- */
   const pay = $('#payform');
   if (pay) {
-    $('#pay-lookup').addEventListener('click', () => {
+    const FEE = 1000, COUPONS = { JB10: 10 };     // code: percent off
+    const rs = n => '₹' + n.toLocaleString('en-IN');
+    const code = $('#coupon'), msg = $('#coupon-msg'), soon = $('#pay-soon');
+    let used = '';
+    const due = () => FEE - Math.round(FEE * (COUPONS[used] || 0) / 100);
+    const draw = () => {
+      $('#pay-off').hidden = !used; $('#pay-code').textContent = used; $('#pay-less').textContent = '− ' + rs(FEE - due());
+      $('#pay-total').textContent = rs(due()); $('#pay-go span').textContent = 'Pay ' + rs(due()); $('#pay-soon-amt').textContent = rs(due());
+    };
+    const say = (t, ok) => { msg.textContent = t; msg.className = 'cp-msg ' + (ok ? 'ok' : 'bad'); };
+    const apply = () => {
+      const c = code.value.trim().toUpperCase();
+      if (!c) { say('Enter a coupon code.'); return; }
+      if (!Object.hasOwn(COUPONS, c)) { used = ''; draw(); say('This coupon code is not valid.'); return; }
+      used = c; code.value = c; draw(); say(`Coupon applied. You save ${rs(FEE - due())} (${COUPONS[c]}%).`, true);
+    };
+    const open = () => {
       const n = $('#appno'); if (!validate(n.closest('.field'))) return;
-      $('#pay-details').hidden = false; $('#pay-ref').textContent = n.value;
-    });
+      $('#pay-details').hidden = false; $('#pay-ref').textContent = n.value.trim(); $('#pay-lookup').hidden = true;
+    };
+    $('#pay-lookup').addEventListener('click', open);
+    $('#appno').addEventListener('input', e => { $('#pay-ref').textContent = e.target.value.trim(); });
+    $('#appno').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); open(); } });
+    $('#coupon-go').addEventListener('click', apply);
+    code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
+    $('#coupon-x').addEventListener('click', () => { used = ''; code.value = ''; draw(); say('Coupon removed.', true); });
+    let app = null; try { app = JSON.parse(sessionStorage.getItem('jb-application')); } catch (_) {}
+    if (app && app.ref) {
+      $('#appno').value = app.ref;
+      [['#pay-name', app.name], ['#pay-course', app.course]].forEach(([k, v]) => { if (v) { $(k).textContent = v; $(k).parentElement.hidden = false; } });
+      open();
+    }
+    draw();
     pay.addEventListener('submit', e => {
       e.preventDefault();
-      showToast('Redirecting to the secure payment gateway…');
-      setTimeout(() => location.href = pay.dataset.next, 1400);
+      if (!validate($('#appno').closest('.field'))) return;
+      const to = pay.dataset.gateway;
+      if (!to) { soon.hidden = false; soon.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      const u = new URL(to, location.href); u.searchParams.set('amount', due()); if (used) u.searchParams.set('coupon', used);
+      location.href = u;
     });
   }
 
@@ -242,7 +276,7 @@
 
     // preset from URL (?level=..., ?q=...)
     const params = new URLSearchParams(location.search);
-    ['qual', 'level', 'area', 'inst', 'uni', 'dur', 'fee', 'addon'].forEach(k => {
+    ['qual', 'level', 'area', 'inst', 'uni', 'dur', 'addon'].forEach(k => {
       const v = params.get(k); if (!v) return;
       $$(`input[name="${k}"]`).forEach(i => { if (i.value === v) i.checked = true; });
     });
@@ -252,7 +286,7 @@
     const match = (c) => {
       const s = q.value.trim().toLowerCase();
       if (s && !(c.name + ' ' + c.keywords).toLowerCase().includes(s)) return false;
-      for (const k of ['qual', 'level', 'area', 'inst', 'uni', 'dur', 'fee', 'addon']) {
+      for (const k of ['qual', 'level', 'area', 'inst', 'uni', 'dur', 'addon']) {
         const sel = checked(k);
         if (sel.length && !sel.some(v => (c.f[k] || []).includes(v))) return false;
       }
@@ -264,7 +298,6 @@
       const s = sort.value;
       if (s === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
       if (s === 'duration') list.sort((a, b) => (a.durN || 99) - (b.durN || 99));
-      if (s === 'fee') list.sort((a, b) => (a.feeN || 1e9) - (b.feeN || 1e9));
       count.textContent = `${list.length} course${list.length === 1 ? '' : 's'} found`;
       empty.style.display = list.length ? 'none' : 'block';
       grid.style.display = list.length && view === 'grid' ? '' : 'none';
@@ -278,14 +311,13 @@
             <div><span>Eligibility</span><b>${c.entry}</b></div>
             <div class="w"><span>Institution</span><b>${c.inst}</b></div>
           </div>
-          <div class="cc-fee"><span>Total fee</span>${c.feeN ? `<b>${c.fee}</b>` : `<a href="#enquiry" data-open="enquiry-modal">Request Fee Details</a>`}</div>
           <div class="acts">
             <a class="btn btn-ghost btn-sm" href="${c.url}">View Course</a>
             <a class="btn btn-primary btn-sm" href="${window.JB_APPLY}">Apply Now</a>
             <label class="cmp"><input type="checkbox" data-cmp="${c.slug}" ${compare.has(c.slug) ? 'checked' : ''}><span>Compare</span></label>
           </div>
         </article>`).join('');
-      table.innerHTML = list.map(c => `<tr><td><b><a href="${c.url}">${c.name}</a></b></td><td>${c.level}</td><td>${c.duration}</td><td>${c.entry}</td><td>${c.inst}</td><td class="num">${c.fee}</td></tr>`).join('');
+      table.innerHTML = list.map(c => `<tr><td><b><a href="${c.url}">${c.name}</a></b></td><td>${c.level}</td><td>${c.duration}</td><td>${c.entry}</td><td>${c.inst}</td></tr>`).join('');
       // chips
       const ch = [];
       $$('.fpills input:checked').forEach(i => ch.push(`<button class="chip" data-un="${i.name}|${i.value}">${i.value} ✕</button>`));
@@ -352,7 +384,7 @@
     $('#do-compare').addEventListener('click', () => {
       const list = C.filter(c => compare.has(c.slug));
       if (list.length < 2) { showToast('Select at least two courses to compare.'); return; }
-      const rows = [['Level', 'level'], ['Duration', 'duration'], ['Entry', 'entry'], ['Institution', 'inst'], ['Total fee', 'fee']];
+      const rows = [['Level', 'level'], ['Duration', 'duration'], ['Entry', 'entry'], ['Institution', 'inst']];
       $('#compare-out').innerHTML = `<div class="table-wrap"><table class="data"><thead><tr><th></th>${list.map(c => `<th>${c.name}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td>${list.map(c => `<td>${c[r[1]]}</td>`).join('')}</tr>`).join('')}<tr><td></td>${list.map(c => `<td><a class="btn btn-ghost btn-sm" href="${c.url}">View Course</a></td>`).join('')}</tr></tbody></table></div>`;
       openModal('compare-modal');
     });
@@ -434,12 +466,50 @@
   const more = (box, label, cls, on) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'm-more'; b.textContent = label;
-    b.addEventListener('click', () => { box.classList.toggle(cls, on); b.hidden = true; });
+    b.addEventListener('click', () => { box.classList.toggle(cls, on); b.hidden = true; evenAll(); });
     box.after(b); return b;
   };
   $$('main .kgrid').filter(g => g.children.length > 5 && !g.closest('.course-main')).forEach(g => {
     g.classList.add('m-short'); more(g, 'Show all ' + g.children.length, 'm-short', false);
   });
+  $$('main .cboxes').forEach(g => { g.classList.add('m-short'); more(g, 'Show all ' + g.children.length + ' courses', 'm-short', false); });
+  /* cards in one grid show the same number of text lines; the rest opens with Read more */
+  const groups = [];
+  function even(cells) {
+    const live = cells.filter(x => x.box.getClientRects().length);
+    if (!live.length) return;
+    live.forEach(x => { x.box.classList.remove('clamp'); x.h.style.minHeight = ''; });
+    const lines = live.map(x => Math.round(x.box.scrollHeight / parseFloat(getComputedStyle(x.box.firstElementChild).lineHeight)));
+    const k = Math.min(Math.max(Math.min(...lines), 3), phone.matches ? 4 : 6);
+    live.forEach((x, i) => {
+      x.b.hidden = lines[i] <= k; x.box.style.setProperty('--k', k);
+      x.box.classList.toggle('clamp', lines[i] > k && !x.open);
+    });
+    const rows = new Map();
+    live.forEach(x => { const t = Math.round(x.c.getBoundingClientRect().top); rows.set(t, [...(rows.get(t) || []), x]); });
+    rows.forEach(r => { if (r.length < 2) return; const m = Math.max(...r.map(x => x.h.offsetHeight)); r.forEach(x => { x.h.style.minHeight = m + 'px'; }); });
+  }
+  function evenAll() { groups.forEach(even); }
+  const ro = new ResizeObserver(es => es.forEach(e => {
+    const w = Math.round(e.contentRect.width), g = e.target;
+    if (w && g._w !== w) even(g._cells);
+    g._w = w;
+  }));
+  const evenGrid = (g, list) => {
+    const cells = list.map(([c, h, rest]) => {
+      const box = document.createElement('div'), b = document.createElement('button'), x = { c, h, box, b, open: false };
+      box.className = 'q-fold'; rest[0].before(box); box.append(...rest);
+      b.type = 'button'; b.className = 'q-read'; b.hidden = true; b.textContent = 'Read more'; b.setAttribute('aria-expanded', 'false'); box.after(b);
+      b.addEventListener('click', () => {
+        x.open = !x.open; box.classList.toggle('clamp', !x.open); c.classList.toggle('m-full', x.open);
+        b.textContent = x.open ? 'Read less' : 'Read more'; b.setAttribute('aria-expanded', x.open);
+        if (phone.matches) c.scrollIntoView({ block: 'nearest' });
+      });
+      return x;
+    });
+    g._cells = cells; groups.push(cells); ro.observe(g);
+  };
+  if (document.fonts) document.fonts.ready.then(evenAll);
   /* phones: cards sit two in a row; long text folds and opens at full width */
   const fold = (els, item, min) => {
     if (!els.length || els.reduce((n, e) => n + e.textContent.trim().length, 0) < min) return;
@@ -453,17 +523,19 @@
       if (item && phone.matches) item.scrollIntoView({ block: 'nearest' });
     });
   };
-  $$('main .kgrid, main .tgrid, main .grid, main .fill:not(.policy), main .ig-cards, main .paths, main .stepper, main .xgrid, main .related, main .cpair').forEach(g => {
+  $$('main .kgrid, main .tgrid, main .grid, main .fill:not(.policy), main .ig-cards, main .paths, main .stepper, main .xgrid, main .related, main .cpair, main .inums').forEach(g => {
     if (g.closest('.course-main') && g.matches('.cpair')) return;
     g.classList.add('m-grid');
+    const list = [];
     [...g.children].forEach(c => {
       if ($('form, table, details, input, .kgrid, .grid', c)) { c.classList.add('m-full', 'm-fix'); return; }
-      if (!c.matches('.kcard, .tcard, .card, .card-dark')) return;
+      if (!c.matches('.kcard, .tcard, .card, .card-dark, .inum, .cpair > article')) return;
       const h = $('h2, h3', c); if (!h) return;
       const rest = []; let n = h.nextElementSibling;
-      while (n && n.matches('p, ul, ol')) { rest.push(n); n = n.nextElementSibling; }
-      fold(rest, c, 110);
+      while (n && n.matches('p')) { rest.push(n); n = n.nextElementSibling; }
+      if (rest.length) list.push([c, h, rest]);
     });
+    if (list.length > 1) evenGrid(g, list);
   });
   $$('main .ticks, main .apply-steps').forEach(g => {
     const n = [...g.children].map(x => x.textContent.trim().length);

@@ -112,6 +112,14 @@ PHOTOS = {
  "logistics": "Jai Bharath MBA students wearing safety helmets on an industrial visit",
  "analytics": "Students and faculty at the Power BI masterclass at Jai Bharath",
  "psychology": "A psychology student taking notes during a counselling practice session",
+ "foodcheck": "Two health inspector trainees checking food hygiene in an institutional kitchen",
+ "mentor": "A career mentor reviewing a study plan with a student",
+ "ecelab": "Students testing a circuit board with an oscilloscope in an electronics laboratory",
+ "commerce": "Commerce and management students discussing a business case around a table",
+ "medsci": "Para medical students and an instructor around an anatomical model",
+ "appdev": "Two students building a mobile app on a laptop and a phone",
+ "incubator": "A student startup team discussing a device prototype",
+ "pathway": "Five students from different courses walking on a campus path",
 }
 
 # real photographs, from the college newsletter (Chronicles 2025) and Instagram; everything else is illustrative
@@ -258,7 +266,9 @@ for _p in PAGES:
     else: COURSE[u] = _p
 
 # ------------------------------------------------------------------ blocks -> html
-def cols_class(n, full):
+def cols_class(n, full, photos=False):
+    if photos and full and n % 5 == 0: return "c5"
+    if photos and full and n % 4 == 0: return "c4"
     if not full: return "c2"
     if n <= 3: return f"c{n}"
     if n == 4: return "c2"
@@ -284,7 +294,19 @@ def fit(title, used, pool=(), keep=()):
         if v not in used and v not in keep: used.add(v); return v
     used.clear(); return fit(title, used, pool)
 
-PHOTO_CARDS = {"Our Six Institutions", "Branches in detail", "The six diplomas", "MBA specialisations", "Programme highlights", "Placement support by stream", "Specialisations", "Programmes Offered"}
+PHOTO_CARDS = {"Our Six Institutions", "Why Students Choose Jai Bharath", "Areas of Expertise", "Departments and Programme Areas", "Branches in detail", "The six diplomas", "MBA specialisations", "Programme highlights", "Placement support by stream", "Specialisations", "Programmes Offered"}
+
+PICKED = {"Why Students Choose Jai Bharath", "Areas of Expertise", "Departments and Programme Areas"}
+# photos chosen by hand for the home page cards
+PICK = {"A course for every stage": "pathway", "Six institutions, one campus": "campus", "Career-focused add-ons": "aviation", "Career guidance from the first year": "admission",
+        "Mentors who follow your progress": "mentor", "A place to build ideas": "incubator", "Life on campus": "artsfest", "A 25-year record": "convocation",
+        "Computer Science and Artificial Intelligence": "datascience", "Cyber Security and Digital Forensics": "cybersecurity", "Core Engineering": "automation",
+        "Electronics, Communication and Internet of Things": "ecelab", "Management, Commerce and Finance": "commerce", "Aviation, Logistics and Digital Marketing": "logistics",
+        "Social Work and Psychology": "nssgroup", "Public Health": "foodcheck",
+        "Computer Science and Engineering": "computing", "Artificial Intelligence and Machine Learning": "analytics", "Cyber Security and Internet of Things": "iot", "Civil Engineering": "civil",
+        "Mechanical Engineering": "cnc", "Electrical and Electronics Engineering": "electrical", "Electronics and Communication Engineering": "network", "Management Studies": "marketing",
+        "Commerce": "finance", "Computer Applications": "appdev", "Computer Science and Cyber Forensics": "forensics", "Psychology": "psychology", "Social Work": "nssteam",
+        "Polytechnic Diplomas": "inspection", "Health Sciences": "health"}
 
 def cards(items, full, numbered=False, photos=False):
     """items: (title, [html paragraphs])"""
@@ -292,9 +314,9 @@ def cards(items, full, numbered=False, photos=False):
     for i, (t, ps) in enumerate(items):
         n = f'<span class="kn">{i+1:02d}</span>'
         body = "".join(f"<p>{p}</p>" for p in ps)
-        if photos: out.append(f'<div class="kcard pk">{photo(fit(t, seen), small=True)}<div class="pkb">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div></div>'); continue
+        if photos: out.append(f'<div class="kcard pk">{photo(PICK.get(clean(t).rstrip(".")) if photos == "pick" else fit(t, seen), small=True)}<div class="pkb">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div></div>'); continue
         out.append(f'<div class="kcard">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div>')
-    return f'<div class="kgrid {cols_class(len(items), full)}{" steps" if numbered else ""}">{"".join(out)}</div>'
+    return f'<div class="kgrid {cols_class(len(items), full, photos)}{" steps" if numbered else ""}">{"".join(out)}</div>'
 
 def accordion(items):
     return '<div class="faq">' + "".join(f"<details><summary>{esc(q)}</summary><p>{a}</p></details>" for q, a in items) + "</div>"
@@ -321,10 +343,10 @@ def tokens(blocks):
         else: out.append((b["k"], b))
     return out
 
-def items_html(b, full):
+def items_html(b, full, photos=False):
     ls = [lead(x) for x in b["items"]]
     if all(l and l[1] for l in ls):
-        return cards([(l[0], [title_case_first(fmt(l[1]))]) for l in ls], full, b["k"] == "ol")
+        return cards([(l[0], [title_case_first(fmt(l[1]))]) for l in ls], full, b["k"] == "ol", photos)
     if b["k"] == "ol": return '<ol class="apply-steps">' + "".join(f"<li><span>{fmt(x)}</span></li>" for x in b["items"]) + "</ol>"
     return '<ul class="ticks">' + "".join(f"<li><span>{fmt(x)}</span></li>" for x in b["items"]) + "</ul>"
 
@@ -366,7 +388,7 @@ def render(blocks, full=False, photos=False):
         elif k == "table":
             b = tk[i][1]
             out.append(spec(b["rows"]) if [plain_cell(x) for x in b["head"]] == ["Detail", "Information"] else table(b)); i += 1
-        else: out.append(items_html(tk[i][1], full)); i += 1
+        else: out.append(items_html(tk[i][1], full, photos)); i += 1
     return "".join(out)
 
 def kind(blocks):
@@ -434,7 +456,7 @@ def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=Non
         if intro and rest:
             hd = f'<div class="hsplit reveal"><div>{eb()}<h2>{esc(h)}</h2></div><div>{render(intro)}</div></div>'
         else: hd = f'<div class="sec-head reveal">{eb()}<h2>{esc(h)}</h2></div>'
-        band(f'<div id="{slug(h)}">{hd}{render(rest or intro, True, h in PHOTO_CARDS)}</div>', dark); i += 1
+        band(f'<div id="{slug(h)}">{hd}{render(rest or intro, True, "pick" if h in PICKED else h in PHOTO_CARDS)}</div>', dark); i += 1
     return "".join(out)
 
 # ------------------------------------------------------------------ course page sections
@@ -508,3 +530,15 @@ def pics_for(u):
     second = b if add and b != add else extra.get(b, "library")
     if second == main: second = "lecture"
     return [main, second, "placement"]
+
+# photos for the practical work and industry sections of a course page, different from the ones already on it
+WORK = {"computing": ["appdev", "network", "datascience"], "datascience": ["analytics", "appdev"], "network": ["ecelab", "appdev"], "cybersecurity": ["appdev", "forensics"], "forensics": ["appdev", "network"],
+        "management": ["commerce", "ngil"], "finance": ["commerce", "ngil"], "analytics": ["commerce", "appdev"], "marketing": ["commerce", "incubator"], "logistics": ["ngil", "commerce"], "aviation": ["mentor", "logistics"],
+        "iot": ["ecelab", "network"], "robotics": ["ecelab", "incubator"], "electrical": ["ecelab", "inspection"], "automation": ["ecelab", "inspection"], "cnc": ["polytechnic", "inspection"], "polytechnic": ["inspection", "automation"],
+        "automobile": ["cnc", "inspection"], "civil": ["inspection", "incubator"], "inspection": ["cnc", "ngil"], "socialwork": ["nssteam", "mentor"], "psychology": ["mentor", "socialwork"], "health": ["foodcheck", "medsci"]}
+def work_pics(u):
+    used = pics_for(u); pool = [*WORK.get(used[0], []), *WORK.get(used[1], []), "ngil", "incubator", "mentor"]
+    out = []
+    for k in pool:
+        if k not in used and k not in out: out.append(k)
+    return out[:2]
