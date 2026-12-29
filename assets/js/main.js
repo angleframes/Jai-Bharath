@@ -136,8 +136,8 @@
   window.jbValidate = validate;
 
   /* ---------- Modals ---------- */
-  function openModal(id) { const m = $('#' + id); if (m) { m.classList.add('open'); document.body.style.overflow = 'hidden'; } }
-  function closeModal(m) { m.classList.remove('open'); document.body.style.overflow = ''; }
+  function openModal(id) { const m = $('#' + id); if (m) { m.classList.add('open'); document.documentElement.style.overflow = 'hidden'; } }
+  function closeModal(m) { m.classList.remove('open'); document.documentElement.style.overflow = ''; }
   document.addEventListener('click', e => { const el = e.target.closest('[data-open]'); if (el) { e.preventDefault(); openModal(el.dataset.open); } });
   $$('.modal').forEach(m => {
     m.addEventListener('click', e => { if (e.target === m || e.target.closest('.modal-close')) closeModal(m); });
@@ -303,7 +303,7 @@
     names.forEach(a => ['mouseenter', 'focus'].forEach(t => a.addEventListener(t, () => { hold(); to(+a.dataset.i); })));
     fan.addEventListener('mouseenter', () => { over = true; }); fan.addEventListener('mouseleave', () => { over = false; });
     fan.addEventListener('focusin', hold);
-    if (!still) {
+    if (!still && !matchMedia('(max-width:760px)').matches) {
       new IntersectionObserver(es => { seen = es[0].isIntersecting; }, { threshold: .4 }).observe(fan);
       timer = setInterval(() => { if (seen && !over && !held && !document.hidden) to(cur + 1); }, 3200);
     }
@@ -317,6 +317,7 @@
 
   function initFinder() {
     const C = window.JB_COURSES;
+    $('#ctable table, table#ctable')?.classList.add('m-stack');
     const grid = $('#ccards'), table = $('#ctable tbody'), count = $('#count'), chips = $('#chips'), empty = $('#empty');
     const q = $('#q'), sort = $('#sort');
     const compare = new Set();
@@ -365,7 +366,7 @@
             <label class="cmp"><input type="checkbox" data-cmp="${c.slug}" ${compare.has(c.slug) ? 'checked' : ''}><span>Compare</span></label>
           </div>
         </article>`).join('');
-      table.innerHTML = list.map(c => `<tr><td><b><a href="${c.url}">${c.name}</a></b></td><td>${c.level}</td><td>${c.duration}</td><td>${c.entry}</td><td>${c.inst}</td></tr>`).join('');
+      table.innerHTML = list.map(c => `<tr><td><b><a href="${c.url}">${c.name}</a></b></td><td data-label="Level">${c.level}</td><td data-label="Duration">${c.duration}</td><td data-label="Eligibility">${c.entry}</td><td data-label="Institution">${c.inst}</td></tr>`).join('');
       // chips
       const ch = [];
       $$('.fpills input:checked').forEach(i => ch.push(`<button class="chip" data-un="${i.name}|${i.value}">${i.value} ✕</button>`));

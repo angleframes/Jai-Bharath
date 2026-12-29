@@ -349,7 +349,7 @@ def partners_section(text, cls="sec", btn=""):
 </div></section>'''
 def marquee(items):
     chips = "".join(f'<span class="logo-chip{" has-logo" + (" on-navy" if LOGOS[x][1] else "") if x in LOGOS else ""}">{logo_img(x) if x in LOGOS else x}</span>' for x in items)
-    return f'<div class="marquee"><div class="marquee-track">{chips}{chips}</div></div>'
+    return f'<div class="marquee"><div class="marquee-track">{chips}<span class="dup" aria-hidden="true">{chips}</span></div></div>'
 
 INST = [("College of Management and Engineering Technology", "/institutions/engineering", "techfest"), ("Arts and Science College", "/institutions/arts-and-science", "library"),
         ("School of Management Studies", "/institutions/management-studies", "auditorium"), ("School of Social Work", "/institutions/social-work", "socialwork"),
