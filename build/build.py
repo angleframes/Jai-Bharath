@@ -1288,7 +1288,7 @@ def rel_links(doc, path):
         elif p == "": target = pre + "index.html"
         else: target = pre + p.rstrip("/") + "/index.html"
         return f'{attr}="{target}{rest}"'
-    return re.sub(r'(href|src|data-next)="/([^"]*)"', fix, doc)
+    return re.sub(r'(href|srcset|src|data-next)="/([^"]*)"', fix, doc)
 
 def render(p):
     course_js = ""
