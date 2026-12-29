@@ -309,7 +309,13 @@ def expand(path, body, new):
     if len(label) > 26: label = {"College of Management and Engineering Technology": "Engineering"}.get(label, label.split(" of ")[-1])
     ctas = f'<div class="btn-row">{A("Apply Now", "/apply")}{ENQ("Talk to Admissions")}</div>'
     alt = 'class="sec alt"' not in rest.split("<section")[-1]
-    out = h + quick_band(new) + rest + C2.bands(new.sections, label, pics[1:] + pics[:1], first_alt=alt, faq_btns=ctas)
+    lead_n = {"about": next(i for i, x in enumerate(new.sections) if x[0].lower().startswith("frequently")) if path == "about" else 0, "placements": 2}.get(path, 0)
+    if lead_n:   # the newest copy opens these two pages, the earlier sections follow
+        first_alt = 'class="sec alt"' not in rest.split("<section")[1]
+        seen = {pics[0]}
+        top = C2.bands(new.sections[:lead_n], label, pics[1:] + pics[:1], first_alt=first_alt, seen=seen)
+        out = h + quick_band(new) + top + rest + C2.bands(new.sections[lead_n:], label, pics[2:] + pics[:2], start=lead_n + 1, first_alt=alt, faq_btns=ctas, seen=seen)
+    else: out = h + quick_band(new) + rest + C2.bands(new.sections, label, pics[1:] + pics[:1], first_alt=alt, faq_btns=ctas)
     if path == "contact":
         line = "Apply Now · How to Apply · All Courses · Scholarships · Pay Fees · Hostel and Transport · Placements"
         assert out.count(line) == 1
@@ -368,7 +374,7 @@ def home_plus(h):
     pl = next(x for x in S if x.startswith("Placements and")); at = next(i for i, b in enumerate(S[pl]) if b["k"] == "p" and C2.plain(b["runs"]) == "Our Placement Partners")
     partners = partners_section(C2.render([S[pl][at + 1]]), "sec alt"); S[pl] = S[pl][:at] + S[pl][at + 2:]
     # parts: 0 hero 1 about 2 programmes 3 impact 4 expertise 5 why 6 innovation 7 placements 8 internships 9 alumni 10 cards 11 news+faq
-    out = [parts[0], quick_band(new), parts[1], B(["campus"], "Welcome", alt=True), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
+    out = [parts[0], quick_band(new), B(["campus"], "Welcome"), parts[1].replace('class="sec"', 'class="sec alt"', 1), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
            parts[3], B(["lecture"], "Excellence", "Areas of", "Departments"), parts[5], parts[6], B(["robotics"], "Innovation"), partners, parts[7], B(["placement"], "Placements and", alt=True), parts[8].replace("sec alt", "sec"),
            B(["nssgroup", "library"], "How We Teach", "Campus Facilities", "Student Life", "Community and", "Meet Our", "Leadership", alt=True), parts[9], parts[10], B(["admission"], "How to Apply"), NEWS,
            B(["admission"], "Frequently", alt=True)]
@@ -749,6 +755,23 @@ def pathway_cards(slugs):
         out += f'<a class="xcard" href="/courses/{c["slug"]}">{photo([alt[0], "library", alt[1]][i % 3], small=True, tag=False)}<span class="xb"><span class="lv">{c["duration"]}</span><b>{c["name"]}</b><span class="xgo">Total fee: {c["fee"]} {I["arrow"]}</span></span></a>'
     return f'<div class="xgrid in">{out}</div>'
 
+COPY_ORDER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "order.json"), encoding="utf-8"))
+def in_copy_order(slug, body):
+    """The newest 2027-28 copy leads, in its own order; sections kept from earlier copy sit before eligibility and placement support."""
+    order = {}
+    for i, h in enumerate(COPY_ORDER.get(slug, [])): order.setdefault(C2.norm(h), i)
+    if not order: return body
+    def at(*names): return next((order[n] for n in names if n in order), None)
+    tail = min([x for x in (at("eligibility"), at("placement support")) if x is not None], default=99)
+    def rank(h):
+        t = C2.norm(h)
+        if t == "course at a glance": return -1
+        if t in order: return order[t]
+        if re.match(r"(eligib|who can apply|entry|admission req)", t): return tail
+        if "add on" in t and at("add on programmes", "add on programme") is not None: return at("add on programmes", "add on programme")
+        return tail - .5
+    return sorted(body, key=lambda x: rank(x[0]))
+
 def course_page(slug, new=None, c=None):
     """One layout for every course: 2027-28 copy where it exists, joined with the first-version details."""
     combo = COMBO.get(slug)
@@ -774,6 +797,7 @@ def course_page(slug, new=None, c=None):
                 left = [b for b in bl if C2.tokens([b])[0][0] != "q"]
                 if left: body.append((h, left))
             else: body.append((h, bl))
+        body = in_copy_order(PARENT.get(slug, slug), body)
         figs = [photo(pics[1], "wide"), photo(pics[2], "wide")]
         for k, hs, inner in C2.course_sections(body):
             if k == "pair": add(hs[0], inner[0], (hs[1], inner[1]))
