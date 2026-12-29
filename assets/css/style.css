@@ -1284,3 +1284,66 @@ ol{list-style:none}
 @media (max-width:760px){.placed{gap:12px;margin-top:1.2rem}.pcard{padding:16px 10px}.pco{height:42px;margin-bottom:1rem;padding-bottom:.9rem}.pco img{max-height:42px;max-width:140px}
 .pcard ul{justify-content:center;gap:14px 6px}.pcard li,.pcard.full li{flex:0 0 calc(33.33% - 6px)}.pcard li img,.pcard.full li img{width:78px;height:78px}.pcard li b{font-size:.78rem}}
 .pcard ul{padding-top:1.1rem}@media (max-width:760px){.pcard ul{padding-top:.4rem}}
+
+/* =========================================================
+   Phones: cards stay in a two-column grid
+   ========================================================= */
+@media (max-width:760px){
+  main .m-grid,.ccards,main .facts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row dense;gap:10px;align-items:stretch}
+  main .m-grid>*{grid-column:auto!important;min-width:0;width:auto;overflow-wrap:break-word}
+  main .m-grid>.m-full,main .m-grid>:last-child:nth-child(odd):not(.hide),.facts>:last-child:nth-child(odd){grid-column:1/-1!important}
+  .m-grid .card,.m-grid .card-dark,.m-grid>.inst-tile,.m-grid>.path{padding:14px 12px;border-radius:14px}
+  .m-grid>.card.pic-card,.m-grid>.kcard.pk{padding:0}
+  .m-grid>.kcard:not(.pk){display:flex;flex-direction:column;gap:8px;padding:13px 12px;border-radius:14px}
+  .m-grid .pkb{display:flex;flex-direction:column;gap:8px;padding:12px}
+  .m-grid .kn{align-self:flex-start}
+  .m-grid>.tcard{border-radius:14px}
+  .m-grid>.tcard .tb,.m-grid>.pic-card>.pc{padding:12px}
+  .m-grid>.tcard .eyebrow{font-size:.6rem;letter-spacing:.02em}
+  .m-grid>.tcard .eyebrow::before{display:none}
+  .m-grid>.tcard>.photo,.tgrid.t3.m-grid>.tcard>.photo,.m-grid>.pic-card>.photo{aspect-ratio:16/10}
+  .m-grid>.kcard.pk>.photo{height:104px}
+  .m-grid h2,.m-grid h3,.tgrid.t3.m-grid .tcard h2,.m-grid .tcard h2{font-size:.95rem;line-height:1.3;text-wrap:wrap}
+  .m-grid p,.m-grid li{font-size:.84rem;line-height:1.5}
+  .m-grid .photo figcaption{font-size:.54rem;padding:.2rem .4rem;left:8px;bottom:8px;max-width:calc(100% - 16px)}
+  .m-grid>.photo.tile{min-height:0;height:100%}
+  .m-grid .m-clamp{max-height:6em;font-size:.84rem}
+  .m-grid .m-read{font-size:.82rem;padding-top:.4rem}
+  .m-grid .btn{width:100%;min-width:0;padding:0 .4rem;font-size:.82rem;white-space:normal;line-height:1.2}
+  .ticks.m-grid li,.apply-steps.m-grid li{padding:10px;gap:.5rem;font-size:.84rem;align-items:flex-start}
+  .stepper.m-grid li{padding:12px}
+  .path-go{flex-direction:column;align-items:flex-start;gap:.3rem}
+  .fact{justify-content:flex-start;font-size:.78rem;padding:.5rem .6rem;line-height:1.3}
+
+  .ccard,.ig-cards.m-grid>.ccard{padding:12px;gap:.5rem;border-radius:14px}
+  .ccards .cc-img{margin:-12px -12px 0;height:80px}
+  .ccard h3{font-size:.95rem}
+  .ccard .cc-meta,.ccard .acts{grid-template-columns:minmax(0,1fr)}
+  .ccard .cc-meta b{font-size:.8rem}
+  .ccard .acts .btn{white-space:normal;font-size:.8rem}
+
+  .xgrid.m-grid .xcard{flex-direction:column}
+  .xgrid.m-grid .xcard .photo,.xgrid.in.m-grid .xcard .photo{width:100%;height:84px;min-height:0}
+  .xgrid.m-grid .xb b{font-size:.86rem;line-height:1.3}
+  .related.m-grid a{padding:12px;font-size:.86rem}
+  .form .row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .form .row2 .field{min-width:0}
+  .m-grid.m-short>:nth-child(n+5){display:none!important}
+  .form .row2 .cs-btn{padding-left:.65rem;padding-right:.6rem;font-size:.86rem;gap:.3rem;min-height:46px}
+  .m-read{align-self:flex-start;text-align:left;min-height:34px}
+  .m-grid>.tcard.m-full>.photo,.tgrid.t3.m-grid>.tcard.m-full>.photo,.m-grid>.tcard:last-child:nth-child(odd)>.photo,.tgrid.t3.m-grid>.tcard:last-child:nth-child(odd)>.photo,.m-grid>.pic-card:last-child:nth-child(odd)>.photo{aspect-ratio:16/7}
+  .m-grid>.photo.tile:last-child:nth-child(odd){height:150px}
+  .ccard .cc-fee{flex-direction:column;align-items:flex-start;gap:.15rem;padding:.45rem .6rem}
+  .ccard .cc-fee b{text-align:left;font-size:.8rem}
+  .ccard .cc-fee a{font-size:.8rem}
+  .ftool{top:auto}
+  .form .row2>*{min-width:0}
+  main .m-grid>*{overflow-wrap:anywhere}
+  .m-grid>.addon{flex-direction:column;align-items:flex-start;gap:8px;padding:12px}
+  .m-grid>.addon>div{min-width:0;width:100%}
+  .m-grid>.addon b{font-size:.88rem;line-height:1.3}
+  .related.m-grid a{gap:.4rem;font-size:.82rem}
+  .form .row2:has(.dob){grid-template-columns:minmax(0,1fr)}
+  .form .row2{align-items:end}
+}
+.m-fold>*+*{margin-top:.9rem}

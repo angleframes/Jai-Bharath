@@ -440,14 +440,39 @@
   $$('main .kgrid').filter(g => g.children.length > 5 && !g.closest('.course-main')).forEach(g => {
     g.classList.add('m-short'); more(g, 'Show all ' + g.children.length, 'm-short', false);
   });
-  $$('main .tgrid .tcard .tb, main .kcard.pk .pkb > div').forEach(c => {
-    if (c.closest('.course-main') || $('details, form', c)) return;
-    const ps = $$(':scope > p', c);
-    if (ps.reduce((n, p) => n + p.textContent.length, 0) < 260) return;
+  /* phones: cards sit two in a row; long text folds and opens at full width */
+  const fold = (els, item, min) => {
+    if (!els.length || els.reduce((n, e) => n + e.textContent.trim().length, 0) < min) return;
     const box = document.createElement('div'), b = document.createElement('button');
-    box.className = 'm-clamp'; ps[0].before(box); box.append(...ps);
-    b.type = 'button'; b.className = 'm-read'; b.textContent = 'Read more'; box.after(b);
-    b.addEventListener('click', () => { box.classList.remove('m-clamp'); b.remove(); });
+    box.className = 'm-fold m-clamp'; els[0].before(box); box.append(...els);
+    b.type = 'button'; b.className = 'm-read'; b.textContent = 'Read more'; b.setAttribute('aria-expanded', 'false'); box.after(b);
+    b.addEventListener('click', () => {
+      const open = box.classList.toggle('m-clamp') === false;
+      if (item) item.classList.toggle('m-full', open);
+      b.textContent = open ? 'Read less' : 'Read more'; b.setAttribute('aria-expanded', open);
+      if (item && phone.matches) item.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  $$('main .kgrid, main .tgrid, main .grid, main .fill:not(.policy), main .ig-cards, main .paths, main .stepper, main .xgrid, main .related, main .cpair').forEach(g => {
+    if (g.closest('.course-main') && g.matches('.cpair')) return;
+    g.classList.add('m-grid');
+    [...g.children].forEach(c => {
+      if ($('form, table, details, input, .kgrid, .grid', c)) { c.classList.add('m-full', 'm-fix'); return; }
+      if (!c.matches('.kcard, .tcard, .card, .card-dark')) return;
+      const h = $('h2, h3', c); if (!h) return;
+      const rest = []; let n = h.nextElementSibling;
+      while (n && n.matches('p, ul, ol')) { rest.push(n); n = n.nextElementSibling; }
+      fold(rest, c, 110);
+    });
+  });
+  $$('main .ticks, main .apply-steps').forEach(g => {
+    const n = [...g.children].map(x => x.textContent.trim().length);
+    if (n.length > 1 && Math.max(...n) < 75) g.classList.add('m-grid');
+  });
+  /* long opening text on split bands: first paragraph, then the rest on request */
+  $$('main .psplit > .stack').forEach(c => {
+    const ps = $$(':scope > p', c).slice(1).filter((p, i, a) => !i || a[i - 1].nextElementSibling === p);
+    fold(ps, null, 260);
   });
   const cards = $('#ccards');
   if (cards) {

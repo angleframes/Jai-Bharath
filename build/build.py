@@ -374,7 +374,7 @@ def home_plus(h):
     pl = next(x for x in S if x.startswith("Placements and")); at = next(i for i, b in enumerate(S[pl]) if b["k"] == "p" and C2.plain(b["runs"]) == "Our Placement Partners")
     partners = partners_section(C2.render([S[pl][at + 1]]), "sec alt"); S[pl] = S[pl][:at] + S[pl][at + 2:]
     # parts: 0 hero 1 about 2 programmes 3 impact 4 expertise 5 why 6 innovation 7 placements 8 internships 9 alumni 10 cards 11 news+faq
-    out = [parts[0], quick_band(new), B(["campus"], "Welcome"), parts[1].replace('class="sec"', 'class="sec alt"', 1), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
+    out = [parts[0], B(["campus"], "Welcome"), parts[1].replace('class="sec"', 'class="sec alt"', 1), parts[2].replace("sec alt", "sec"), B(["lecture"], "Why Students", "Our Six", alt=True), B(["computing"], "Programmes After"),
            parts[3], B(["lecture"], "Excellence", "Areas of", "Departments"), parts[5], parts[6], B(["robotics"], "Innovation"), partners, parts[7], B(["placement"], "Placements and", alt=True), parts[8].replace("sec alt", "sec"),
            B(["nssgroup", "library"], "How We Teach", "Campus Facilities", "Student Life", "Community and", "Meet Our", "Leadership", alt=True), parts[9], parts[10], B(["admission"], "How to Apply"), NEWS,
            B(["admission"], "Frequently", alt=True)]
