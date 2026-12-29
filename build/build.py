@@ -767,6 +767,7 @@ def in_copy_order(slug, body):
         t = C2.norm(h)
         if t == "course at a glance": return -1
         if t in order: return order[t]
+        if t == "future scope" and at("industry demand and future scope") is not None: return at("industry demand and future scope") + .1
         if re.match(r"(eligib|who can apply|entry|admission req)", t): return tail
         if "add on" in t and at("add on programmes", "add on programme") is not None: return at("add on programmes", "add on programme")
         return tail - .5
@@ -799,7 +800,9 @@ def course_page(slug, new=None, c=None):
             else: body.append((h, bl))
         body = in_copy_order(PARENT.get(slug, slug), body)
         figs = [photo(pics[1], "wide"), photo(pics[2], "wide")]
+        if any(C2.norm(h) == "career options" for h, _ in body): old = (old[0], "", old[2])   # the new copy covers careers and further study
         for k, hs, inner in C2.course_sections(body):
+            inner = [x + note(CAREER_NOTE) if C2.norm(t) == "career options" else x for t, x in zip(hs, inner)]
             if k == "pair": add(hs[0], inner[0], (hs[1], inner[1]))
             else:
                 x = inner[0]
@@ -807,7 +810,6 @@ def course_page(slug, new=None, c=None):
                 elif hs[0] in ("Placement support",) and figs: x = figs.pop(0) + x
                 add(hs[0], x)
             if "What the programme covers" in hs and old[0]: add("Overview and syllabus", old[0]); old = ("",) + old[1:]
-            if "Industry demand and future scope" in hs and old[1]: add("Why choose it, careers and higher study", old[1]); old = (old[0], "", old[2])
     if old[0]: add("Overview and syllabus", (photo(pics[1], "wide") if not new else "") + old[0])
     if old[1]: add("Why choose it, careers and higher study", old[1])
     if slug in PATHWAYS: add("Choose your pathway", pathway_cards(PATHWAYS[slug]))

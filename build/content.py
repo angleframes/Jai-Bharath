@@ -225,9 +225,6 @@ class Page:
         """Add a second version of the same page, leaving out identical paragraphs."""
         seen = {norm(json.dumps(b)) for _, bl in self.sections for b in bl}
         idx = {h: i for i, (h, _) in enumerate(self.sections)}
-        if norm(other.hero) == norm(self.hero): intro = other.quick
-        else: intro = [{"k": "p", "runs": [[other.hero, True]]}] + other.quick
-        self.sections.insert(1, ["In brief", intro])
         have_kw = {norm(k) for k in self.kw.split(",")}
         self.kw += "".join("," + k for k in other.kw.split(",") if norm(k) not in have_kw)
         for h, bl in other.sections:
