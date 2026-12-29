@@ -263,6 +263,54 @@
     });
   }
 
+  /* ---------- Home: course fan ---------- */
+  const fan = $('.fan');
+  if (fan) {
+    const cards = $$('.fcard', fan), n = cards.length, stage = $('.fan-stage', fan), go = $('#fan-go'), names = $$('.cindex a');
+    let cur = 0, timer = 0, seen = false, held = false, over = false;
+    const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const place = () => {
+      const w = stage.clientWidth, cw = cards[0].offsetWidth, side = w < 620 ? 1 : w < 1080 ? 2 : 3;
+      // cards stand next to each other, a little smaller towards the edge, so every name stays readable
+      const size = [1, .9, .8, .71, .62], half = cw / 2 + cw * size.slice(1, side + 1).reduce((a, b) => a + b, 0);
+      const lap = Math.max((half - w / 2) / side, -14), pos = [0];
+      for (let a = 1; a <= side + 1; a++) pos[a] = pos[a - 1] + cw * (size[a - 1] + size[a]) / 2 - lap;
+      cards.forEach((c, i) => {
+        let d = i - cur; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+        const a = Math.abs(d), k = Math.min(a, side + 1), x = Math.sign(d) * pos[k], sc = size[k];
+        c.style.transform = `translate(-50%,-50%) translateX(${x.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+        c.style.zIndex = 20 - a; c.classList.toggle('on', !d); c.classList.toggle('out', a > side);
+        c.tabIndex = d ? -1 : 0; if (a > side) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
+      });
+      names.forEach(a => a.classList.toggle('on', +a.dataset.i === cur));
+      go.href = cards[cur].href;
+    };
+    const to = i => { cur = (i + n) % n; place(); };
+    const hold = () => { held = true; clearInterval(timer); };
+    $('.prev', fan).addEventListener('click', () => { hold(); to(cur - 1); });
+    $('.next', fan).addEventListener('click', () => { hold(); to(cur + 1); });
+    fan.addEventListener('keydown', e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); hold(); to(cur + s); } });
+    let x0 = null, moved = false;
+    stage.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; });
+    addEventListener('pointermove', e => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      if (Math.abs(dx) > 55) { moved = true; hold(); to(cur - Math.sign(dx)); x0 = e.clientX; }
+    });
+    ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { x0 = null; }));
+    stage.addEventListener('dragstart', e => e.preventDefault());
+    cards.forEach((c, i) => c.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; return; } if (i !== cur) { e.preventDefault(); hold(); to(i); } }));
+    names.forEach(a => ['mouseenter', 'focus'].forEach(t => a.addEventListener(t, () => { hold(); to(+a.dataset.i); })));
+    fan.addEventListener('mouseenter', () => { over = true; }); fan.addEventListener('mouseleave', () => { over = false; });
+    fan.addEventListener('focusin', hold);
+    if (!still) {
+      new IntersectionObserver(es => { seen = es[0].isIntersecting; }, { threshold: .4 }).observe(fan);
+      timer = setInterval(() => { if (seen && !over && !held && !document.hidden) to(cur + 1); }, 3200);
+    }
+    new ResizeObserver(place).observe(stage);
+    place(); fan.classList.add('ready');
+  }
+
   /* ---------- Course finder ---------- */
   const finder = $('#finder');
   if (finder && window.JB_COURSES) initFinder();
@@ -472,7 +520,6 @@
   $$('main .kgrid').filter(g => g.children.length > 5 && !g.closest('.course-main')).forEach(g => {
     g.classList.add('m-short'); more(g, 'Show all ' + g.children.length, 'm-short', false);
   });
-  $$('main .cboxes').forEach(g => { g.classList.add('m-short'); more(g, 'Show all ' + g.children.length + ' courses', 'm-short', false); });
   /* cards in one grid show the same number of text lines; the rest opens with Read more */
   const groups = [];
   function even(cells) {

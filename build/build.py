@@ -369,7 +369,14 @@ def course_boxes():
     for after, slug, name in (("bba-ktu", "bba-honours", "BBA (Honours)"), ("bcom", "bcom-honours", "B.Com (Honours)")):
         rows.insert(next(i for i, x in enumerate(rows) if x[0] == after) + 1, (slug, name, "UG"))
     pic = photo_turns()
-    return '<div class="cboxes reveal">' + "".join(f'<a class="cbox" href="/courses/{u}">{photo(pic(u), small=True, tag=False)}<span><em>{l}</em><b>{esc(n)}</b></span>{I["arrow"]}</a>' for u, n, l in rows) + "</div>"
+    cards = "".join(f'<a class="fcard" href="/courses/{u}" data-i="{i}">{photo(pic(u), small=True, tag=False)}<span><em>{l}</em><b>{esc(n)}</b></span></a>' for i, (u, n, l) in enumerate(rows))
+    groups = [("Degree", ("UG",)), ("PG", ("PG",)), ("B.Tech", ("B.Tech",)), ("Diploma", ("Diploma", "Health Diploma"))]
+    assert {l for _, _, l in rows} == {l for _, ls in groups for l in ls}, {l for _, _, l in rows}
+    index = "".join(f'<div class="ci-row"><b>{g}</b><div>' + "".join(f'<a href="/courses/{u}" data-i="{i}">{esc(n)}</a>' for i, (u, n, l) in enumerate(rows) if l in ls) + "</div></div>" for g, ls in groups)
+    return f'''<div class="fan" role="group" aria-label="Courses" tabindex="0">
+  <button type="button" class="fan-b prev" aria-label="Previous course">{I["arrow"]}</button><div class="fan-stage">{cards}</div><button type="button" class="fan-b next" aria-label="Next course">{I["arrow"]}</button></div>
+ <div class="fan-cta"><a class="btn btn-primary" id="fan-go" href="/courses/{rows[0][0]}">View Course Details {I["arrow"]}</a>{A("View All Courses", "/courses", "ghost")}</div>
+ <nav class="cindex reveal" aria-label="All courses by level">{index}</nav>'''
 
 # the four headline figures with the 2027-28 copy that explains them
 def impact():
@@ -422,7 +429,7 @@ def home_plus(h):
     return alternate("".join(out))
 
 home = f'''
-<section class="tech-bg hero"><span class="glow2"></span><div class="wrap">
+<section class="tech-bg hero has-photo"><picture class="hero-bg"><source media="(max-width:760px)" srcset="/assets/img/photos/hero-gate-sm.webp"><img src="/assets/img/photos/hero-gate.webp" alt="The Jai Bharath main entrance gate with the college building behind it" width="1920" height="1280" fetchpriority="high" decoding="async"></picture><div class="wrap">
  <div class="reveal">
   <span class="chip-live"><i></i>Admissions Open 2027–28</span>
   <h1>Jai Bharath Group of <span class="line2">Educational Institutions</span></h1>
@@ -443,10 +450,9 @@ home = f'''
   <div class="reveal">{inst_tiles()}</div>
 </div></section>
 
-<section class="sec alt"><div class="wrap">
- {head("Programmes", "Degree, PG, B.Tech and diploma courses")}
-  {course_boxes()}
- <div class="btn-row">{A("View All Courses", "/courses")}</div>
+<section class="sec alt" id="programmes"><div class="wrap">
+ <div class="fan-head reveal"><span class="eyebrow">Programmes</span><h2>Degree, PG, B.Tech and diploma courses</h2><p>Choose a course to see its subjects, eligibility and careers.</p></div>
+ {course_boxes()}
 </div></section>
 
 <section class="sec tech-bg"><span class="glow2"></span><div class="wrap">
