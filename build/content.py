@@ -65,7 +65,7 @@ def strip_block(b):
 
 # ------------------------------------------------------------------ photos
 PHOTOS = {
- "campus": "Students and staff in front of the Jai Bharath College of Management and Engineering Technology building",
+ "campus": "Students and staff in front of the main college building",
  "robotics": "Four students assembling a humanoid robot in a robotics laboratory",
  "computing": "Students working at computers in a Jai Bharath computer lab while a teacher speaks",
  "lecture": "A speaker explaining machine learning to students in the seminar hall at Jai Bharath",
@@ -120,6 +120,25 @@ PHOTOS = {
  "appdev": "Two students building a mobile app on a laptop and a phone",
  "incubator": "A student startup team discussing a device prototype",
  "pathway": "Five students from different courses walking on a campus path",
+ "counsel": "A counsellor talking with two students about their course choices",
+ "stages": "Three students at different stages of study talking on college steps",
+ "mcalab": "Three computer applications students reviewing a software project on a large screen",
+ "community": "A social work student leading a community meeting under a tree",
+ "ailab": "Two engineering students testing a robotic arm with a camera in an artificial intelligence lab",
+ "bbapresent": "A business student presenting charts to classmates",
+ "bbaproject": "Four students planning a business project with notes on a glass wall",
+ "medlab": "Health science students in white coats using a microscope",
+ "evlab": "Engineering students and an instructor working on an electric vehicle chassis",
+ "nipmcert": "MBA students holding certificates with guests and faculty at the NIPM student chapter programme",
+ "achievers": "MBA students with their certificates beside faculty and guests at the HR Symposium",
+ "seminarhall": "Students seated in the Jai Bharath hall during the HR Symposium",
+ "symposium": "The HR Symposium 2K26 in the Jai Bharath hall, seen from the upper floor",
+ "dance": "Five students performing a classical dance at the HR Symposium 2K26",
+ "lasquadra": "MBA students and faculty in team shirts at the La Squadra outbound camp",
+ "launch": "Faculty and students cutting a cake at the La Squadra Christmas celebration",
+ "alumnimeet": "Alumni and faculty beside the La Squadra welcome board",
+ "studio": "MBA students with their host on a television studio floor",
+ "hrconclave": "Twelve Jai Bharath student volunteers with name badges at the HR Conclave",
 }
 
 # real photographs, from the college newsletter (Chronicles 2025) and Instagram; everything else is illustrative
@@ -145,11 +164,35 @@ REAL = {"campus": "Jai Bharath campus",
         "ngil": "Industrial visit, NGIL",
         "nssgroup": "NSS camp",
         "nssteam": "NSS camp",
-        "nsscamp": "NSS camp"}
+        "nsscamp": "NSS camp",
+        "nipmcert": "NIPM student chapter", "achievers": "HR Symposium 2K26", "seminarhall": "HR Symposium 2K26", "symposium": "HR Symposium 2K26",
+        "dance": "HR Symposium 2K26", "lasquadra": "La Squadra outbound camp", "launch": "Christmas at La Squadra", "alumnimeet": "Alumni at La Squadra",
+        "studio": "Studio visit", "hrconclave": "HR Conclave volunteers"}
+# photos that are not 16:9
+WHOLE = {"campus", "stages", "nipmcert", "achievers", "studio", "alumnimeet", "community"}      # groups are shown uncropped
+DIM = {**dict.fromkeys(("nipmcert", "achievers", "alumnimeet"), (1280, 960)), "campus": (1600, 977), "lecture": (1600, 901), "hrconclave": (1280, 543)}
+# photos chosen by hand: page -> heading -> photo; every page tells its own story
+HAND = {
+ "": {"Programmes After Class 10, Plus Two and Graduation": "stages", "How We Teach": "seminarhall", "Student Life at Jai Bharath": "lasquadra", "admissions team": "counsel"},
+ "about": {"How we teach": "symposium", "Our six institutions": "seminarhall", "Meet the Admissions team": "admission", "admissions team": "counsel"},
+ "institutions/engineering": {"About the college": "evlab", "Learning environment": "ecelab", "Career readiness and placements": "placement", "Careers after B.Tech": "mentor", "Campus and student life": "techfest", "Admission 2027-28": "stages", "admissions team": "counsel"},
+ "institutions/arts-and-science": {"About the college": "library", "Why choose the Arts and Science College": "convocation", "Learning approach": "bbaproject", "Skills graduates gain": "bbapresent", "Careers and further study": "commerce",
+    "Placement support": "mentor", "Campus and student life": "artsfest", "Admission 2027-28": "admission", "admissions team": "counsel"},
+ "institutions/management-studies": {"About the school": "nipmcert", "Career-focused add-ons": "studio", "Why choose the School of Management Studies": "symposium", "How the MBA is taught": "seminarhall", "BBA pathways": "bbapresent",
+    "Skills graduates gain": "achievers", "Careers after management programmes": "ngil", "Placement support": "placement", "Campus and student life": "lasquadra", "Admission 2027-28": "alumnimeet", "admissions team": "counsel"},
+ "institutions/social-work": {"About the school": "community", "Career-focused add-on": "mentor", "What you will study": "library", "Skills graduates gain": "nsscamp", "Careers after social work": "foodcheck", "Community and service": "nssteam",
+    "Placement support": "placement", "Campus and student life": "campuslife", "Admission 2027-28": "stages", "admissions team": "counsel"},
+ "institutions/polytechnic": {"About the college": "cnc", "Why choose a polytechnic diploma": "automation", "Learning approach": "evlab", "Skills diploma graduates gain": "inspection", "Careers after a diploma": "ecelab",
+    "Placement support": "mentor", "Campus and student life": "sports", "Admission 2027-28": "stages", "admissions team": "counsel"},
+ "institutions/para-medicals": {"About the institute": "medlab", "What a health inspector does": "foodcheck", "Why choose this programme": "gate", "What you will learn": "medsci", "Skills graduates gain": "community", "Career pathways": "mentor",
+    "Learning approach": "library", "Placement and career support": "placement", "Campus and student life": "nssgroup", "Admission 2027-28": "stages", "admissions team": "counsel"},
+}
+hand = {}      # the entry of the page being built
 
 def photo(key, cls="", small=False, eager=False, tag=True):
     f = f"{key}-sm" if small else key
-    w, h = (640, 360) if small else (1280, 720)
+    w, h = DIM.get(key, (1280, 720))
+    if small: w, h = 640, round(640 * h / w)
     return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{f}.webp" alt="{html.escape(PHOTOS[key], quote=True)}" width="{w}" height="{h}"'
             f'{"" if eager else " loading=" + chr(34) + "lazy" + chr(34)} decoding="async">'
             f'{"<figcaption>" + REAL.get(key, "Illustrative image") + "</figcaption>" if tag else ""}</figure>')
@@ -275,16 +318,16 @@ def cols_class(n, full, photos=False):
     return "c3" if n % 3 != 1 else "c4"
 
 # photo that fits a heading, by keyword
-WORDS = [("why ", "campus"), ("cyber forensic", "forensics"), ("cyber", "cybersecurity"), ("internet of things", "iot"), ("artificial intelligence", "datascience"), ("computer", "computing"), ("bca", "computing"), ("civil", "civil"), ("mechanical", "cnc"),
- ("automobile", "automobile"), ("electronics and comm", "network"), ("electrical", "electrical"), ("eee for", "electrical"), ("college of management", "robotics"), ("engineering", "robotics"), ("arts and science", "lecture"), ("b.com", "finance"),
+WORDS = [("why ", "campus"), ("cyber forensic", "forensics"), ("cyber", "cybersecurity"), ("internet of things", "iot"), ("artificial intelligence", "datascience"), ("computer", "appdev"), ("bca", "mcalab"), ("civil", "civil"), ("mechanical", "cnc"),
+ ("automobile", "automobile"), ("electronics and comm", "network"), ("electrical", "electrical"), ("eee for", "electrical"), ("college of engineering", "evlab"), ("engineering", "robotics"), ("arts and science", "library"), ("b.com", "finance"),
  ("commerce", "finance"), ("shipping", "logistics"), ("business analytics", "analytics"), ("marketing", "marketing"), ("finance", "finance"), ("human resources", "admission"), ("operations", "logistics"), ("psychology", "psychology"),
- ("management studies", "management"), ("management", "management"), ("bba", "management"), ("mba", "management"), ("social work", "socialwork"), ("polytechnic", "polytechnic"), ("medical", "health"), ("health", "health"),
+ ("management studies", "management"), ("management", "management"), ("bba", "management"), ("mba", "management"), ("social work", "socialwork"), ("polytechnic", "polytechnic"), ("medical", "medlab"), ("health", "health"),
  ("library", "library"), ("hostel", "hostel"), ("rooms", "hostel"), ("mess", "campuslife"), ("transport", "transport"), ("routes", "transport"), ("day scholar", "transport"), ("location", "transport"), ("reach", "transport"), ("sport", "sports"),
  ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "christmas"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "kif"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "nssgroup"), ("outreach", "nssgroup"),
  ("community", "nssgroup"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "ngil"), ("internship", "logistics"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
- ("counsel", "psychology"), ("wellbeing", "psychology"), ("mentor", "admission"), ("parent", "admission"), ("famil", "admission"), ("admissions team", "admission"), ("leadership", "lecture"), ("teach", "lecture"), ("learn", "lecture"),
+ ("counsel", "psychology"), ("wellbeing", "psychology"), ("mentor", "admission"), ("parent", "admission"), ("famil", "admission"), ("admissions team", "admission"), ("leadership", "achievers"), ("teach", "lecture"), ("learn", "lecture"),
  ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "convocation"), ("campus", "campus"), ("six institutions", "gate"), ("vision", "gate"), ("mission", "nssgroup")]
-POOL = ["campus", "lecture", "library", "campuslife", "computing", "management", "gate", "convocation", "atrium", "kif", "auditorium", "newyear", "techfest", "nssgroup", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
+POOL = ["campus", "lecture", "library", "campuslife", "mcalab", "management", "gate", "convocation", "atrium", "kif", "auditorium", "newyear", "techfest", "nssgroup", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
 def wanted(title): return next((v for k, v in WORDS if k in title.lower()), None)
 def fit(title, used, pool=(), keep=()):
     t = title.lower()
@@ -303,9 +346,9 @@ PICK = {"A course for every stage": "pathway", "Six institutions, one campus": "
         "Computer Science and Artificial Intelligence": "datascience", "Cyber Security and Digital Forensics": "cybersecurity", "Core Engineering": "automation",
         "Electronics, Communication and Internet of Things": "ecelab", "Management, Commerce and Finance": "commerce", "Aviation, Logistics and Digital Marketing": "logistics",
         "Social Work and Psychology": "nssgroup", "Public Health": "foodcheck",
-        "Computer Science and Engineering": "computing", "Artificial Intelligence and Machine Learning": "analytics", "Cyber Security and Internet of Things": "iot", "Civil Engineering": "civil",
-        "Mechanical Engineering": "cnc", "Electrical and Electronics Engineering": "electrical", "Electronics and Communication Engineering": "network", "Management Studies": "marketing",
-        "Commerce": "finance", "Computer Applications": "appdev", "Computer Science and Cyber Forensics": "forensics", "Psychology": "psychology", "Social Work": "nssteam",
+        "Computer Science and Engineering": "appdev", "Artificial Intelligence and Machine Learning": "ailab", "Cyber Security and Internet of Things": "iot", "Civil Engineering": "civil",
+        "Mechanical Engineering": "cnc", "Electrical and Electronics Engineering": "electrical", "Electronics and Communication Engineering": "network", "Management Studies": "bbapresent",
+        "Commerce": "finance", "Computer Applications": "mcalab", "Computer Science and Cyber Forensics": "forensics", "Psychology": "psychology", "Social Work": "community",
         "Polytechnic Diplomas": "inspection", "Health Sciences": "health"}
 
 def cards(items, full, numbered=False, photos=False):
@@ -411,7 +454,8 @@ def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=Non
     pics, out, i, n, alt, flip = list(pics), [], 0, start, first_alt, False
     seen = set() if seen is None else seen
     keep = {wanted(h) for h, _ in sections}       # photos that a later heading asks for by name
-    def pic(title): return fit(title, seen, pics, keep)
+    seen.update(hand.values())
+    def pic(title): return hand[title] if title in hand else fit(title, seen, pics, keep)
     def eb():
         nonlocal n
         n += 1
@@ -424,7 +468,7 @@ def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=Non
         nonlocal flip
         flip = not flip
         t = f'<div class="reveal stack">{eb()}<h2>{esc(h)}</h2>{render(bl)}</div>'
-        f = f'<div class="reveal">{photo(pic(h), "tall")}</div>'
+        k_ = pic(h); f = f'<div class="reveal">{photo(k_, "tall whole" if k_ in WHOLE else "tall")}</div>'
         band(f'<div class="split psplit" id="{slug(h)}">{t + f if flip else f + t}</div>')
     while i < len(sections):
         h, bl = sections[i]; k = kind(bl)
@@ -510,11 +554,11 @@ def addon_name(u):
 
 def pics_for(u):
     """Main and supporting photos for a course URL."""
-    base = {"bba": "management", "bca": "computing", "bcom": "finance", "bsc-computer": "computing", "bsc-cyber": "forensics", "bsc-psy": "psychology", "bsc": "computing",
-            "bsw": "socialwork", "msw": "socialwork", "mba-ship": "logistics", "mba": "management", "mca": "computing",
-            "btech-artificial": "datascience", "btech-ai": "datascience", "btech-cse-internet": "iot", "btech-cse-cyber-security": "cybersecurity", "btech-computer": "computing", "btech-cse": "computing",
+    base = {"bba": "bbapresent", "bba-ktu": "bbaproject", "bba-hon": "marketing", "bca": "appdev", "bcom": "finance", "bsc-computer": "datascience", "bsc-cyber": "forensics", "bsc-psy": "psychology", "bsc": "computing",
+            "bsw": "socialwork", "msw": "community", "mba-ship": "logistics", "mba": "management", "mca": "mcalab",
+            "btech-artificial": "ailab", "btech-ai": "ailab", "btech-cse-internet": "iot", "btech-cse-cyber-security": "cybersecurity", "btech-computer": "appdev", "btech-cse": "appdev",
             "btech-civil": "civil", "btech-mech": "cnc", "btech-electrical": "electrical", "btech-eee": "electrical", "btech-electronics": "iot", "btech-ece": "iot",
-            "diploma-computer": "computing", "diploma-mech": "polytechnic", "diploma-civil": "civil", "diploma-cyber": "forensics", "diploma-e": "electrical", "diploma-auto": "automobile",
+            "diploma-computer": "network", "diploma-mech": "polytechnic", "diploma-civil": "civil", "diploma-cyber": "forensics", "diploma-e": "electrical", "diploma-auto": "automobile",
             "diploma-health": "health", "lateral": "polytechnic"}
     b = next(v for k, v in sorted(base.items(), key=lambda x: -len(x[0])) if u.startswith(k))
     add = None
@@ -524,7 +568,7 @@ def pics_for(u):
                      ("forensics", "forensics"), ("digital-marketing", "marketing"), ("banking", "finance"), ("aviation", "aviation"), ("logistics", "logistics"), ("cma", "finance"), ("acca", "finance"),
                      ("analytics", "analytics"), ("qa-qc", "inspection"), ("cnc", "cnc"), ("mep", "civil"), ("building", "civil"), ("data-science", "datascience")]:
             if k in tail: add = v; break
-    extra = {"computing": "network", "finance": "analytics", "management": "analytics", "socialwork": "nssgroup", "psychology": "library", "forensics": "cybersecurity", "cybersecurity": "network",
+    extra = {"bbapresent": "analytics", "bbaproject": "analytics", "marketing": "analytics", "mcalab": "network", "community": "nssgroup", "ailab": "datascience", "appdev": "network", "network": "appdev", "computing": "network", "finance": "analytics", "management": "analytics", "socialwork": "nssgroup", "psychology": "library", "forensics": "cybersecurity", "cybersecurity": "network",
              "datascience": "computing", "iot": "robotics", "civil": "lecture", "cnc": "automation", "electrical": "automation", "automobile": "polytechnic", "polytechnic": "cnc", "health": "library", "logistics": "management"}
     main = add or b
     second = b if add and b != add else extra.get(b, "library")
@@ -532,7 +576,7 @@ def pics_for(u):
     return [main, second, "placement"]
 
 # photos for the practical work and industry sections of a course page, different from the ones already on it
-WORK = {"computing": ["appdev", "network", "datascience"], "datascience": ["analytics", "appdev"], "network": ["ecelab", "appdev"], "cybersecurity": ["appdev", "forensics"], "forensics": ["appdev", "network"],
+WORK = {"bbapresent": ["commerce", "ngil"], "bbaproject": ["commerce", "ngil"], "mcalab": ["appdev", "datascience"], "community": ["socialwork", "nssteam"], "ailab": ["analytics", "robotics"], "appdev": ["mcalab", "datascience"], "computing": ["appdev", "network", "datascience"], "datascience": ["analytics", "appdev"], "network": ["ecelab", "appdev"], "cybersecurity": ["appdev", "forensics"], "forensics": ["appdev", "network"],
         "management": ["commerce", "ngil"], "finance": ["commerce", "ngil"], "analytics": ["commerce", "appdev"], "marketing": ["commerce", "incubator"], "logistics": ["ngil", "commerce"], "aviation": ["mentor", "logistics"],
         "iot": ["ecelab", "network"], "robotics": ["ecelab", "incubator"], "electrical": ["ecelab", "inspection"], "automation": ["ecelab", "inspection"], "cnc": ["polytechnic", "inspection"], "polytechnic": ["inspection", "automation"],
         "automobile": ["cnc", "inspection"], "civil": ["inspection", "incubator"], "inspection": ["cnc", "ngil"], "socialwork": ["nssteam", "mentor"], "psychology": ["mentor", "socialwork"], "health": ["foodcheck", "medsci"]}

@@ -1572,3 +1572,30 @@ a.tl[href^="tel:"]{white-space:nowrap}
   .socials{gap:.2rem}.f-bottom .legal{gap:0 1.2rem}
   .q-read,.m-read{min-height:36px}
 }
+
+/* Placement lists, events and uncropped photos */
+.photo.whole,.psplit .photo.tall.whole{aspect-ratio:auto;height:auto;min-height:0}
+.photo.whole img{height:auto}
+.psplit>.reveal:has(>.photo.whole){align-self:center}
+.batch{margin:2rem 0 -.6rem;font-size:1.15rem;color:var(--navy)}
+.pco{gap:14px;flex-wrap:wrap}
+.pname{font-family:var(--font-head);font-weight:700;font-size:1.7rem;color:var(--navy)}
+.pco em{font-style:normal;font-family:var(--font-mono);font-size:.82rem;color:var(--navy);background:rgba(16,165,244,.12);border-radius:8px;padding:.3rem .6rem}
+.plist{list-style:none;margin:1.8rem 0 1.6rem;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plist li{display:flex;gap:16px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.plist li>b{font-size:1.7rem;line-height:1;color:var(--sky)}
+.plist h3{font-size:1.05rem;margin:0 0 .35rem}
+.plist p{font-size:.92rem;line-height:1.5}
+.plist span{display:block;margin-top:.55rem;font-size:.82rem;font-weight:600;color:var(--navy)}
+.ev-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:2rem}
+@media (min-width:1001px){.pcard.eight ul{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}.pcard.eight li img{width:100px;height:100px}}
+@media (max-width:1000px){.plist{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.batch{margin:1.4rem 0 -.2rem;font-size:1.02rem}.plist{grid-template-columns:1fr;gap:10px;margin:1.2rem 0}.plist li{padding:14px;gap:12px}.ev-grid{grid-template-columns:1fr;gap:12px;margin-top:1.2rem}.pname{font-size:1.35rem}}
+/* The admissions panel beside the questions shows its whole photo */
+aside.faq-side{display:block;min-height:0;align-self:start;position:sticky;top:96px;padding:0;background:var(--ink);overflow:hidden}
+aside.faq-side .photo{position:relative;inset:auto;z-index:0;aspect-ratio:16/10}
+aside.faq-side .photo::after{background:linear-gradient(0deg,var(--ink),transparent 30%)}
+aside.faq-side>div{padding:18px 22px 24px}
+@media (max-width:980px){aside.faq-side{position:relative;top:auto}}
+.plist+.btn-row{margin-top:20px}
+@media (max-width:360px){.contact-list{grid-template-columns:minmax(0,1fr)}.contact-list>*{min-width:0;font-size:.88rem;gap:10px}.contact-list span{min-width:0;overflow-wrap:anywhere}}

@@ -84,7 +84,7 @@ MAPS = "https://www.google.com/maps/search/?api=1&query=Jai+Bharath+College+Arac
 NAV = [
  ("Home", "/", None),
  ("About", None, [("About Us", "/about"), ("Leadership Messages", "/about/messages"), ("Approvals and Disclosures", "/accreditations"), ("IQAC", "/iqac")]),
- ("Institutions", None, [("College of Management and Engineering Technology", "/institutions/engineering"), ("Arts and Science College", "/institutions/arts-and-science"),
+ ("Institutions", None, [("College of Engineering and Technology", "/institutions/engineering"), ("Arts and Science College", "/institutions/arts-and-science"),
    ("School of Management Studies", "/institutions/management-studies"), ("School of Social Work", "/institutions/social-work"),
    ("Polytechnic College", "/institutions/polytechnic"), ("Institute of Medical Sciences", "/institutions/para-medicals")]),
  ("Admission", None, [("How to Apply", "/admissions"), ("Apply Online", "/apply"), ("Scholarships", "/scholarships"), ("Pay Fees", "/pay-fees"), ("Admission FAQ", "/faq")]),
@@ -163,7 +163,7 @@ FOOTER = f'''<footer class="footer"><div class="wrap">
    <div class="tag">Rise Beyond Limits.</div>
    <p>25 Years of Academic Excellence. Established in 2002 in Perumbavoor, Ernakulam, and managed by Jai Bharath Educational Foundation, Kochi.</p></div>
   <div><h4>Institutions</h4><ul>
-   <li><a href="/institutions/engineering">Jai Bharath College of Management and Engineering Technology</a></li>
+   <li><a href="/institutions/engineering">Jai Bharath College of Engineering and Technology</a></li>
    <li><a href="/institutions/arts-and-science">Jai Bharath Arts and Science College</a></li>
    <li><a href="/institutions/management-studies">Jai Bharath School of Management Studies</a></li>
    <li><a href="/institutions/social-work">Jai Bharath School of Social Work</a></li>
@@ -270,23 +270,23 @@ ORG_LD = {"@context": "https://schema.org", "@type": "EducationalOrganization", 
 
 # hero photo first, then the photos used down the page
 PAGE_PICS = {
- "about": ["campus", "lecture", "library", "robotics", "campuslife", "nssgroup", "placement"], "about/messages": ["lecture", "campuslife", "admission", "library"],
- "accreditations": ["library", "admission", "lecture", "campus"], "iqac": ["lecture", "analytics", "library", "management", "computing"],
- "institutions/engineering": ["robotics", "computing", "civil", "cnc", "electrical", "techfest", "placement", "campuslife"],
- "institutions/arts-and-science": ["lecture", "computing", "forensics", "psychology", "finance", "artsfest", "placement", "library"],
+ "about": ["campus", "atrium", "library", "robotics", "campuslife", "nssgroup", "placement"], "about/messages": ["lecture", "campuslife", "admission", "library"],
+ "accreditations": ["library", "admission", "lecture", "campus"], "iqac": ["lecture", "analytics", "library", "management", "mcalab"],
+ "institutions/engineering": ["robotics", "mcalab", "civil", "cnc", "electrical", "techfest", "placement", "campuslife"],
+ "institutions/arts-and-science": ["dance", "mcalab", "forensics", "psychology", "finance", "artsfest", "placement", "library"],
  "institutions/management-studies": ["management", "ngil", "analytics", "finance", "logistics", "marketing", "placement", "campuslife"],
  "institutions/social-work": ["socialwork", "nssgroup", "psychology", "health", "campuslife", "placement"],
  "institutions/polytechnic": ["polytechnic", "cnc", "automobile", "electrical", "civil", "inspection", "sports", "placement"],
  "institutions/para-medicals": ["health", "library", "nssgroup", "lecture", "campuslife", "placement"],
  "admission/how-to-apply": ["admission", "campus", "lecture", "library", "hostel"], "admission/scholarships": ["library", "admission", "campuslife", "lecture"],
- "admission/pay-fees": ["finance", "admission", "library", "campus"], "admission/faq": ["admission", "campus", "computing", "campuslife", "placement", "library"],
- "academics/all-courses": ["computing", "lecture", "management", "robotics", "library"],
+ "admission/pay-fees": ["finance", "admission", "library", "campus"], "admission/faq": ["admission", "campus", "mcalab", "campuslife", "placement", "library"],
+ "academics/all-courses": ["mcalab", "lecture", "management", "robotics", "library"],
  "campus/facilities": ["library", "auditorium", "computing", "robotics", "hostel", "transport", "sports", "campus"],
  "campus/hostel-and-transport": ["hostel", "transport", "campuslife", "library", "sports", "campus"],
  "campus/campus-life": ["nssteam", "techfest", "artsfest", "sports", "nsscamp", "nssgroup", "auditorium", "robotics"],
  "campus/gallery": ["convocation", "gate", "newyear", "techfest"], "campus/news-and-events": ["kif", "techfest", "auditorium", "artsfest", "sports", "nssgroup"],
  "community": ["nssgroup", "socialwork", "nsscamp", "health", "nssteam", "robotics", "campuslife"], "student-welfare": ["psychology", "campuslife", "lecture", "hostel", "library", "admission", "nssgroup"],
- "placements": ["placement", "management", "computing", "analytics", "marketing", "campuslife", "admission"], "contact": ["gate", "admission", "transport", "campuslife"]}
+ "placements": ["placement", "management", "mcalab", "analytics", "marketing", "campuslife", "admission"], "contact": ["gate", "admission", "transport", "campuslife"]}
 
 def alternate(h):
     """White and tinted sections take turns."""
@@ -301,7 +301,7 @@ def expand(path, body, new):
     cr = re.search(r'<nav class="crumbs".*?</nav>', hero, re.S).group(0)
     old_lead = re.search(r'<p class="lead">(.*?)</p>', hero, re.S)
     old_sub = re.search(r'<p class="sub">(.*?)</p>', hero, re.S)
-    pics = PAGE_PICS[path]
+    pics = PAGE_PICS[path]; C2.hand = C2.HAND.get(path, {})
     lead = " ".join(x.group(1) for x in (old_sub, old_lead) if x)
     if path == "academics/all-courses":
         h = re.sub(r"<h1.*?</h1>", f'<h1 style="margin-top:.8rem">{new.h1}</h1><p class="sub">{new.hero}</p>', hero, flags=re.S)
@@ -310,7 +310,7 @@ def expand(path, body, new):
         h = phero(new.h1, None, sub=new.hero, lead=lead, btns=btns(new.buttons), img=pics[0], crumb_html=cr)
     QL = {"Apply Now": "/apply", "How to Apply": "/admissions", "All Courses": "/courses", "Scholarships": "/scholarships", "Pay Fees": "/pay-fees", "Hostel and Transport": "/hostel-transport", "Placements": "/placements"}
     label = new.name.split(" (")[0].replace("Jai Bharath ", "")
-    if len(label) > 26: label = {"College of Management and Engineering Technology": "Engineering"}.get(label, label.split(" of ")[-1])
+    if len(label) > 26: label = {"College of Engineering and Technology": "Engineering"}.get(label, label.split(" of ")[-1])
     ctas = f'<div class="btn-row">{A("Apply Now", "/apply")}{ENQ("Talk to Admissions")}</div>'
     alt = 'class="sec alt"' not in rest.split("<section")[-1]
     lead_n = {"about": next(i for i, x in enumerate(new.sections) if x[0].lower().startswith("frequently")) if path == "about" else 0, "placements": 2}.get(path, 0)
@@ -321,7 +321,7 @@ def expand(path, body, new):
         out = h + top + rest + C2.bands(new.sections[lead_n:], label, pics[2:] + pics[:2], start=lead_n + 1, first_alt=alt, faq_btns=ctas, seen=seen)
     elif path.startswith("institutions/"):   # the course boxes sit just before the questions
         k = next(i for i, x in enumerate(new.sections) if x[0].lower().startswith("frequently")); seen = {pics[0]}
-        out = h + alternate(C2.bands(new.sections[:k], label, pics[1:] + pics[:1], seen=seen) + rest + C2.bands(new.sections[k:], label, pics[2:] + pics[:2], start=k + 1, faq_btns=ctas, seen=seen))
+        out = h + alternate(C2.bands(new.sections[:k], label, pics[1:] + pics[:1], seen=seen) + placement_details(path.endswith("management-studies")) + rest + C2.bands(new.sections[k:], label, pics[2:] + pics[:2], start=k + 1, faq_btns=ctas, seen=seen))
     else: out = h + rest + C2.bands(new.sections, label, pics[1:] + pics[:1], first_alt=alt, faq_btns=ctas)
     if path == "contact":
         line = "Apply Now · How to Apply · All Courses · Scholarships · Pay Fees · Hostel and Transport · Placements"
@@ -351,9 +351,9 @@ def marquee(items):
     chips = "".join(f'<span class="logo-chip{" has-logo" + (" on-navy" if LOGOS[x][1] else "") if x in LOGOS else ""}">{logo_img(x) if x in LOGOS else x}</span>' for x in items)
     return f'<div class="marquee"><div class="marquee-track">{chips}<span class="dup" aria-hidden="true">{chips}</span></div></div>'
 
-INST = [("College of Management and Engineering Technology", "/institutions/engineering", "techfest"), ("Arts and Science College", "/institutions/arts-and-science", "library"),
-        ("School of Management Studies", "/institutions/management-studies", "auditorium"), ("School of Social Work", "/institutions/social-work", "socialwork"),
-        ("Polytechnic College", "/institutions/polytechnic", "automobile"), ("Institute of Medical Sciences", "/institutions/para-medicals", "medsci")]
+INST = [("College of Engineering and Technology", "/institutions/engineering", "evlab"), ("Arts and Science College", "/institutions/arts-and-science", "library"),
+        ("School of Management Studies", "/institutions/management-studies", "nipmcert"), ("School of Social Work", "/institutions/social-work", "socialwork"),
+        ("Polytechnic College", "/institutions/polytechnic", "automobile"), ("Institute of Medical Sciences", "/institutions/para-medicals", "medlab")]
 def inst_tiles(cls=""): return f'<div class="itiles {cls}">' + "".join(f'<a class="itile" href="{h}">{photo(p, small=True, tag=False)}<span><b>{t}</b><i>{I["arrow"]}</i></span></a>' for t, h, p in INST) + "</div>"
 
 def photo_turns():
@@ -388,7 +388,7 @@ def impact():
     return f'''<div class="hsplit reveal"><div><span class="eyebrow">Excellence, Experience and Expertise</span><h2>Jai Bharath <span class="grad-sky">in numbers</span></h2></div><div><p>{tk[0][1]}</p></div></div>
   <div class="inums">{out}</div><ul class="in-strip reveal">{strip}</ul>'''
 
-NEWS = f'''<section class="sec"><div class="wrap split psplit"><div class="reveal">{photo("kif", "tall")}</div><div class="reveal stack"><span class="eyebrow">News and events</span><h2>Latest from campus</h2>
+NEWS = f'''<section class="sec"><div class="wrap split psplit"><div class="reveal">{photo("symposium", "tall")}</div><div class="reveal stack"><span class="eyebrow">News and events</span><h2>Latest from campus</h2>
 <div class="card"><span class="tag">Admissions</span><h3 style="margin-top:.7rem">Admissions open for 2027–28.</h3><p>Enquiries are open for degree, postgraduate, B.Tech and diploma programmes.</p>{A("All News", "/news", "ghost")}</div></div></div></section>'''
 
 def home_plus(h):
@@ -401,7 +401,7 @@ def home_plus(h):
         for n in names:
             k = next(x for x in S if x.startswith(n)); used.append(k); out.append((k, S[k]))
         return out
-    n = [1]; seen = set()
+    n = [1]; seen = set(); C2.hand = C2.HAND[""]
     def B(pics, *names, alt=False):
         r = C2.bands(take(*names), "Jai Bharath", pics, start=n[0], first_alt=alt, seen=seen, faq_btns=f'<div class="btn-row">{A("Apply Now", "/apply")}{ENQ("Talk to Admissions")}</div>')
         n[0] += len(names); return r
@@ -445,7 +445,7 @@ home = f'''
 <section class="sec"><div class="wrap split">
  <div class="reveal"><span class="eyebrow">About Jai Bharath</span><h2 style="margin:.8rem 0 1.1rem">25 Years of <span class="grad-text">Academic Excellence</span></h2>
   <p style="margin-bottom:1rem">Jai Bharath Group of Educational Institutions celebrates 25 Years of Academic Excellence. Established in 2002 and managed by Jai Bharath Educational Foundation, Kochi, it offers programmes in engineering, computer applications, arts and science, management and para medical education. Education here goes beyond the classroom.</p>
-  <p>Our institutions: Jai Bharath College of Management and Engineering Technology, Arts and Science College, School of Management Studies, School of Social Work, Polytechnic College and Institute of Medical Sciences.</p>
+  <p>Our institutions: Jai Bharath College of Engineering and Technology, Arts and Science College, School of Management Studies, School of Social Work, Polytechnic College and Institute of Medical Sciences.</p>
   <div class="btn-row">{A("Read About Us", "/about")}</div></div>
   <div class="reveal">{inst_tiles()}</div>
 </div></section>
@@ -559,7 +559,7 @@ about = phero("About Jai Bharath", [("About", None)], sub="Rise Beyond Limits.",
    <span class="it-k">{k}</span><h3>{t}</h3>
    <div class="it-pills">{"".join(f'<span>{x}</span>' for x in d)}</div>
    <span class="it-go">Explore <i>{I["arrow"]}</i></span></a>''' for n, (t, k, d, h, ic) in enumerate([
-   ("College of Management and Engineering Technology", "AICTE · KTU", ["B.Tech", "BCA", "MCA", "BBA", "MBA"], "/institutions/engineering", "cpu"),
+   ("College of Engineering and Technology", "AICTE · KTU", ["B.Tech", "BCA", "MCA", "BBA", "MBA"], "/institutions/engineering", "cpu"),
    ("Arts and Science College", "MG University", ["B.Com", "BCA", "MCA", "Science programmes"], "/institutions/arts-and-science", "book"),
    ("School of Management Studies", "Management", ["MBA"], "/institutions/management-studies", "chart"),
    ("School of Social Work", "Social Work", ["BSW", "MSW"], "/institutions/social-work", "users"),
@@ -585,7 +585,7 @@ page("about/messages", "Message from the Management | Jai Bharath",
 FILTERS = [("qual", "Your qualification", ["After Class 10", "After Plus Two", "After a degree", "Working professional"]),
            ("level", "Level", ["Undergraduate", "Postgraduate", "B.Tech", "Polytechnic Diploma", "Health Diploma"]),
            ("area", "Area of interest", ["Engineering", "Computing and Cyber", "Management", "Commerce", "Science", "Social Work", "Health"]),
-           ("inst", "Institution", ["Management and Engineering Technology", "Arts and Science", "Management Studies", "Social Work", "Polytechnic", "Medical Sciences"]),
+           ("inst", "Institution", ["Engineering and Technology", "Arts and Science", "Management Studies", "Social Work", "Polytechnic", "Medical Sciences"]),
            ("uni", "University or board", ["MG University", "KTU", "DTE Kerala"]),
            ("dur", "Duration", ["2 years", "3 years", "4 years"]),
            ("addon", "Professional add-on", ["With add-on", "Without add-on"])]
@@ -913,10 +913,28 @@ TOP = [("Reliance Retail", "reliance-retail", [("Sreehari Sabu", "sreehari-sabu"
        ("EY", "ey", [("Vinayak", "vinayak"), ("Tiya Thomas Mani", "tiya-thomas-mani"), ("Sreelekshmi K.U", "sreelekshmi")]),
        ("HCLTech", "hcltech", [("Nithin Krishna P.A", "nithin-krishna"), ("Bhadra Shashidharan", "bhadra-shashidharan"), ("Anjusha P.C", "anjusha")]),
        ("Aditya Birla Lifestyle Brands", "aditya-birla-lifestyle", [("Krishna Priya Rajeev", "krishna-priya-rajeev"), ("Mrudhula Mohan E", "mrudhula-mohan"), ("Anagha M", "anagha"), ("Sona T.G", "sona"), ("Jinsiya", "jinsiya"), ("Thejin Kannipoyil", "thejin-kannipoyil")])]
+BATCHES = [("MBA 2024–26 batch", [("Lenskart", None, [("Anagha V.V", "anagha-vv"), ("Rizwana Seri", "rizwana-seri"), ("Krishnapriya", "krishnapriya"), ("Sreya C.K", "sreya-ck"), ("Raisal Martin", "raisal-martin"),
+       ("Anarsha V", "anarsha"), ("Anagha K.K", "anagha-kk"), ("Karishma K", "karishma")])]), ("MBA 2023–25 batch", TOP)]
+PACKAGE = {"Lenskart": "Package 3.5 LPA"}
+def pcard(co, lg, w):
+    name = f'<img src="/assets/img/logos/{lg}.webp" alt="{co}" loading="lazy" decoding="async">' if lg else f'<span class="pname">{co}</span>'
+    ppl = "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="314" height="314" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w)
+    return f'<article class="pcard reveal{" full" if len(w) > 3 else ""}{" eight" if len(w) == 8 else ""}"><h3 class="pco">{name}{f"<em>{PACKAGE[co]}</em>" if co in PACKAGE else ""}</h3><ul>{ppl}</ul></article>'
 TOP_PLACED = f'''
 <section class="sec alt" id="top-placements"><div class="wrap">
- {head("MBA 2023–25 batch", "Our top placements")}
- <div class="placed">{"".join(f'<article class="pcard reveal{" full" if len(w) > 3 else ""}"><h3 class="pco"><img src="/assets/img/logos/{lg}.webp" alt="{co}" loading="lazy" decoding="async"></h3><ul>' + "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="314" height="314" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w) + "</ul></article>" for co, lg, w in TOP)}</div>
+ {head("Jai Bharath School of Management Studies", "Our top placements")}
+ {"".join(f'<h3 class="batch reveal">{t}</h3><div class="placed">{"".join(pcard(*c) for c in cs)}</div>' for t, cs in BATCHES)}
+</div></section>'''
+def placement_details(full):
+    """Placement block for the institution pages: the MBA school shows its students, the others the group's record."""
+    if full: return TOP_PLACED
+    rows = "".join(f'<li><b class="mono">{len(w):02d}</b><div><h3>{co}</h3><p>{", ".join(n for n, _ in w)}</p><span>{t}{", " + PACKAGE[co].lower().replace("lpa", "LPA") if co in PACKAGE else ""}</span></div></li>' for t, cs in BATCHES for co, _, w in cs)
+    return f'''
+<section class="sec" id="placement-details"><div class="wrap">
+ <div class="hsplit reveal"><div><span class="eyebrow">Jai Bharath Group</span><h2>Placement details</h2></div><div><p>One placement cell supports students of every Jai Bharath institution, with 400+ placement associates and 250+ career mentors. Graduates have worked at {", ".join(EMP[:-1])} and {EMP[-1]}.</p></div></div>
+ <h3 class="batch reveal">Recent placements, School of Management Studies (MBA)</h3>
+ <ul class="plist reveal">{rows}</ul>
+ <div class="btn-row">{A("View All Placements", "/placements")}{ENQ("Talk to the Placement Cell")}</div>
 </div></section>'''
 plc = phero("Placements and career support", [("Placements", None)], lead="We connect learning with work. With 400+ placement associates, students get opportunities to meet employers and prepare for selection.",
             btns=ENQ("Recruit With Us", "primary") + ENQ("Talk to the Placement Cell", "light")) + f'''
@@ -999,6 +1017,12 @@ GAL = [("Campus", "campus", "College building", "campus"),
        ("Events", "events", "Industrial visit", "logistics"),
        ("Events", "events", "NIPM student chapter inauguration", "nipm"),
        ("Events", "events", "JB Fest, our annual flagship technical fest", "techfest"),
+       ("Events", "events", "HR Symposium 2K26", "symposium"),
+       ("Events", "events", "HR Symposium 2K26: student achievers", "achievers"),
+       ("Events", "events", "NIPM student chapter: certificates", "nipmcert"),
+       ("Events", "events", "Student volunteers at the HR Conclave", "hrconclave"),
+       ("Events", "events", "Studio visit", "studio"),
+       ("Arts and Sports", "arts", "Classical dance at the HR Symposium", "dance"),
        ("Arts and Sports", "arts", "Onam celebration", "artsfest"),
        ("Arts and Sports", "arts", "Christmas celebration", "christmas"),
        ("Arts and Sports", "arts", "Sports on campus", "sports"),
@@ -1007,7 +1031,10 @@ GAL = [("Campus", "campus", "College building", "campus"),
        ("Community", "community", "NSS volunteers at camp", "nssteam"),
        ("Community", "community", "Student life", "campuslife"),
        ("Community", "community", "New Year celebration", "newyear"),
-       ("Community", "community", "Outbound training", "outbound")]
+       ("Community", "community", "Outbound training", "outbound"),
+       ("Community", "community", "La Squadra outbound camp", "lasquadra"),
+       ("Community", "community", "Christmas at La Squadra", "launch"),
+       ("Community", "community", "Alumni at La Squadra", "alumnimeet")]
 gal = phero("Gallery", [("Campus", None), ("Gallery", None)], lead="Photos of the Jai Bharath campus, labs, events and student life.") + f'''
 <section class="sec"><div class="wrap">
  <div class="tabs" data-tabs><button class="tab on" data-k="all">All</button>{"".join(f'<button class="tab" data-k="{k}">{t}</button>' for t, k in [("Campus", "campus"), ("Classrooms and Labs", "labs"), ("Events", "events"), ("Arts and Sports", "arts"), ("Community", "community")])}</div>
@@ -1026,7 +1053,14 @@ news = phero("News and events", [("News", None)]) + f'''
   <span class="mono nf-k">// session</span><b class="nf-year mono">2027–28</b>
   <ul class="nf-list">{"".join(f'<li><span class="mono">{k}</span>{v}</li>' for k, v in [("01", "Degree"), ("02", "Postgraduate"), ("03", "Engineering"), ("04", "Diploma")])}</ul>
  </div>
-</article></div></section>'''
+</article></div></section>
+<section class="sec alt"><div class="wrap">{head("Events", "Recent events")}
+ <div class="ev-grid">{"".join(f'<article class="card pic-card reveal">{photo(k, small=True, tag=False)}<div class="pc"><h3>{t}</h3><p>{d}</p></div></article>' for k, t, d in [
+  ("symposium", "HR Symposium 2K26", "Hosted by the School of Management Studies with the NIPM Kerala Chapter, together with the inauguration of the NIPM student chapter."),
+  ("hrconclave", "HR Conclave student volunteers", "Our MBA students volunteered at the HR Conclave of the NIPM Kerala Chapter on 26 and 27 June 2026 at Le Meridien, Kochi."),
+  ("lasquadra", "La Squadra outbound camp", "MBA students, faculty and alumni came together for management games, sports, adventure and team activities."),
+  ("studio", "Studio visit", "MBA students visited a television studio and met the host on the set.")])}</div>
+</div></section>'''
 page("news", "News, Events and Admission Notices | Jai Bharath", "Latest announcements, events and achievements from Jai Bharath.", news)
 
 # ================================================================== DISCLOSURES / FAQ / CONTACT
@@ -1067,7 +1101,7 @@ page("contact", "Contact Jai Bharath | Arackappady, Perumbavoor", "Address, phon
 
 # ================================================================== INSTITUTIONS
 insts = phero("Jai Bharath Group of Educational Institutions", [("Institutions", None)], lead="One group, six places to learn. Choose the institution that matches your goal.", img="campus") + f'''
-<section class="sec"><div class="wrap">{inst_tiles("three")}</div></section>'''
+<section class="sec"><div class="wrap">{inst_tiles("three")}</div></section>''' + placement_details(False).replace('class="sec"', 'class="sec alt"', 1)
 page("institutions", "Institutions | Jai Bharath Group, Perumbavoor", "Explore the colleges and schools of Jai Bharath Group of Educational Institutions, Perumbavoor.", insts)
 
 
@@ -1105,13 +1139,13 @@ def cl(*items):
         else: out += f'<a href="tel:{tel(x)}">{I["phone"]}<span>{x}</span></a>'
     return out
 
-inst_page("engineering", "Jai Bharath College of Management and Engineering Technology", "Jai Bharath College of Management and Engineering Technology, Perumbavoor",
+inst_page("engineering", "Jai Bharath College of Engineering and Technology", "Jai Bharath College of Engineering and Technology, Perumbavoor",
   "AICTE approved, KTU affiliated engineering college in Perumbavoor offering B.Tech, BBA, BCA, MBA and MCA.", "engineering college in Perumbavoor, B.Tech college Ernakulam",
   "Approved by AICTE and affiliated to APJ Abdul Kalam Technological University.",
   [("Courses", [("AI and Machine Learning", "btech-ai-ml"), ("Computer Science and Engineering", "btech-computer-science"), ("CSE (Cyber Security)", "btech-cse-cyber-security"),
      ("CSE (Internet of Things)", "btech-cse-iot"), ("Civil", "btech-civil"), ("Mechanical", "btech-mechanical"), ("Electrical and Electronics", "btech-eee"), ("Electronics and Communication", "btech-ece"),
      ("BBA", "bba-ktu"), ("BCA", "bca-ktu"), ("MBA (Shipping and Logistics Management)", "mba-shipping-logistics"), ("MCA", "mca")])],
-  cl(ADMIT_TEL, LAND, EMAIL), A("Apply Now", "/apply") + A("View Courses", "/courses?inst=Management+and+Engineering+Technology", "ghost"))
+  cl(ADMIT_TEL, LAND, EMAIL), A("Apply Now", "/apply") + A("View Courses", "/courses?inst=Engineering+and+Technology", "ghost"))
 inst_page("arts-and-science", "Jai Bharath Arts and Science College", "Jai Bharath Arts and Science College, Perumbavoor",
   "Arts and science college in Perumbavoor affiliated to Mahatma Gandhi University, with commerce, management, computing and social science degrees.", "arts and science college in Perumbavoor",
   "Affiliated to Mahatma Gandhi University, Kottayam. Courses: B.Com, BCA, MCA, B.Sc Computer Science, B.Sc Cyber Forensics and B.Sc Psychology.",

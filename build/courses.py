@@ -36,7 +36,7 @@ def F(qual, level, area, inst, uni=(), dur=(), fee=(), addon="Without add-on"):
                 dur=list(dur), fee=list(fee), addon=[addon])
 
 UG = "Undergraduate"; PG = "Postgraduate"; BT = "B.Tech"; PD = "Polytechnic Diploma"; HD = "Health Diploma"
-MET = "Management and Engineering Technology"; AS = "Arts and Science"; MS = "Management Studies"
+MET = "Engineering and Technology"; AS = "Arts and Science"; MS = "Management Studies"
 SW = "Social Work"; POLY = "Polytechnic"; MED = "Medical Sciences"
 
 COURSES = [
@@ -113,9 +113,9 @@ dict(slug="bca", group="UG", name="BCA (MG)",
   feeN=365000, durN=3, f=F(["After Plus Two"], [UG], ["Computing and Cyber"], [AS], ["MG University"], ["3 years"], ["Above ₹3 lakh"], "With add-on")),
 
 dict(slug="bca-ktu", group="UG", name="BCA (KTU)",
-  h1="BCA at Jai Bharath College of Management and Engineering Technology", sub=None,
+  h1="BCA at Jai Bharath College of Engineering and Technology", sub=None,
   title="BCA with AI and Cyber Security in Perumbavoor | Jai Bharath",
-  meta="BCA at Jai Bharath College of Management and Engineering Technology with Data Science, AI and ML with Generative Intelligence, or AI-Enabled Ethical Hacking, Cyber Security and CCNA.",
+  meta="BCA at Jai Bharath College of Engineering and Technology with Data Science, AI and ML with Generative Intelligence, or AI-Enabled Ethical Hacking, Cyber Security and CCNA.",
   kw="BCA AI college Kerala, BCA cyber security Ernakulam",
   answer="A computer applications degree with specialised training in data science, AI or cyber security.",
   facts=["Undergraduate", "KTU", "Plus Two entry"],
@@ -126,7 +126,7 @@ dict(slug="bca-ktu", group="UG", name="BCA (KTU)",
   higher="MCA, MBA and specialised certifications.",
   fees="<p>Fees: shared at counselling.</p>", fee_btn=True, faqs=[],
   buttons=["Apply Now", "Talk to Admissions"], related=["bca", "mca", "btech-ai-ml"],
-  level="UG", duration="As per KTU", entry="Plus Two", inst="Management and Engineering Technology", fee="On request",
+  level="UG", duration="As per KTU", entry="Plus Two", inst="Engineering and Technology", fee="On request",
   feeN=None, durN=None, f=F(["After Plus Two"], [UG], ["Computing and Cyber"], [MET], ["KTU"], [], ["On request"], "With add-on")),
 
 dict(slug="bcom", group="UG", name="B.Com",
@@ -302,7 +302,7 @@ dict(slug="mca", group="PG", name="MCA",
   fees="<p>Fees: shared at counselling.</p>", fee_btn=True,
   faqs=[("Can a non-computer graduate join?", "Yes, if the eligibility rules for the year are met; bridge courses may apply.")],
   buttons=["Apply Now", "Talk to Admissions"], related=["bca", "bca-ktu", "bsc-computer-science"],
-  level="PG", duration="2 years", entry="Degree", inst="Engineering Technology; Arts and Science", fee="On request",
+  level="PG", duration="2 years", entry="Degree", inst="Engineering and Technology; Arts and Science", fee="On request",
   feeN=None, durN=2, f=F(["After a degree"], [PG], ["Computing and Cyber"], [MET, AS], ["KTU", "MG University"], ["2 years"], ["On request"])),
 
 dict(slug="msw", group="PG", name="MSW",
@@ -404,7 +404,7 @@ for slug, name, h1, title, meta, kw, ans, core, why, car, hi, faqs, comp in BTEC
     COURSES.append(dict(slug=slug, group="BTECH", name=name, h1=h1, sub="B.Tech Artificial Intelligence and Machine Learning" if slug == "btech-ai-ml" else None, title=title, meta=meta, kw=kw, answer=ans,
         facts=BTECH_FACTS, eligibility=BTECH_ELIG, study_label="Core areas", study=core, why=why, careers=car, higher=hi,
         fees=BTECH_FEES, fee_btn=True, faqs=faqs, buttons=BTECH_BTNS, related=None,
-        level="B.Tech", duration="4 years", entry="Plus Two, KEAM norms", inst="Engineering Technology", fee="On request",
+        level="B.Tech", duration="4 years", entry="Plus Two, KEAM norms", inst="Engineering and Technology", fee="On request",
         feeN=None, durN=4, f=F(["After Plus Two"], [BT], ["Engineering"] + (["Computing and Cyber"] if comp else []), [MET], ["KTU"], ["4 years"], ["On request"])))
 
 # ======================= Diplomas =======================
