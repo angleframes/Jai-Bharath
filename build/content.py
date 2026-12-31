@@ -138,6 +138,32 @@ PHOTOS = {
  "launch": "Faculty and students cutting a cake at the La Squadra Christmas celebration",
  "alumnimeet": "Alumni and faculty beside the La Squadra welcome board",
  "studio": "MBA students with their host on a television studio floor",
+ "iimk": "Jai Bharath MBA students and faculty at the Indian Institute of Management Kozhikode",
+ "bangalore": "MBA students in front of Vidhana Soudha during the industry immersion programme in Bengaluru",
+ "tvs": "MBA students at TVS Motor Company during the See It Live industry immersion",
+ "immersion": "MBA students with the See It Live banner on a company visit in Bengaluru",
+ "nitta": "MBA students in green safety helmets on a visit to Nitta Gelatin India",
+ "ictt": "Students of the supply chain and logistics development programme at the High Court water metro terminal in Kochi",
+ "logisticssdp": "Students and faculty at the supply chain and logistics development programme in the seminar hall",
+ "simulation": "Students around a table playing a stock exchange simulation game",
+ "finquest": "Students and faculty at the launch of the FINQUEST 10X share trading simulation",
+ "masterclass": "Students and faculty with the guest at the Vision to Impact masterclass",
+ "softskills": "Students and faculty at the soft skills training programme in the college hall",
+ "grooming": "MBA students at Holiday Inn Kochi for a dining etiquette and professional grooming session",
+ "budget": "MBA students on stage at the Malayala Manorama Union Budget review in Kochi",
+ "conclave26": "Jai Bharath students at the CII HR Conclave 2026",
+ "hrpanel": "Panel guests, faculty and students at the HR Symposium 2K26",
+ "sympogroup": "Students and faculty together in the college hall at the HR Symposium 2K26",
+ "nipmhall": "MBA students with certificates at the NIPM student chapter inauguration in the college hall",
+ "passingout": "Guests and faculty in academic robes at the MBA 2024 batch passing out ceremony",
+ "synerix": "Student team of the national management fest Synerix 2K26",
+ "synerixdance": "Students performing a dance at the Synerix 2K26 management fest",
+ "conquest": "MBA students at the Conquest 2K26 outbound training",
+ "conquestgame": "Students playing a team game at the Conquest 2K26 outbound training",
+ "ethnic": "Faculty and guests in traditional dress on Ethnic Day",
+ "onam26": "Students and faculty in traditional dress at the Onam celebration in the college hall",
+ "flavoura": "Student band playing at the Flavoura '26 food and music festival",
+ "flavourafood": "Students preparing food at a Flavoura '26 stall",
  "hrconclave": "Twelve Jai Bharath student volunteers with name badges at the HR Conclave",
 }
 
@@ -167,19 +193,21 @@ REAL = {"campus": "Jai Bharath campus",
         "nsscamp": "NSS camp",
         "nipmcert": "NIPM student chapter", "achievers": "HR Symposium 2K26", "seminarhall": "HR Symposium 2K26", "symposium": "HR Symposium 2K26",
         "dance": "HR Symposium 2K26", "lasquadra": "La Squadra outbound camp", "launch": "Christmas at La Squadra", "alumnimeet": "Alumni at La Squadra",
-        "studio": "Studio visit", "hrconclave": "HR Conclave volunteers"}
+        "studio": "Studio visit", "hrconclave": "HR Conclave volunteers",
+        # from the School of Management Studies posts on LinkedIn, 2025-26
+        "iimk": "Visit to IIM Kozhikode", "bangalore": "Industry immersion, Bengaluru", "tvs": "Industry visit, TVS Motor", "immersion": "Industry immersion, Bengaluru", "nitta": "Industrial visit, Nitta Gelatin", "ictt": "Supply chain study visit", "logisticssdp": "Logistics development programme", "simulation": "Finance simulation session", "finquest": "FINQUEST 10X launch", "masterclass": "Entrepreneurship masterclass", "softskills": "Soft skills training", "grooming": "Dining etiquette session, Kochi", "budget": "Union Budget review, Kochi", "conclave26": "HR Conclave 2026", "hrpanel": "HR Symposium 2K26 panel", "sympogroup": "HR Symposium 2K26", "nipmhall": "NIPM student chapter", "passingout": "MBA passing out ceremony", "synerix": "Synerix 2K26 management fest", "synerixdance": "Synerix 2K26", "conquest": "Conquest 2K26 outbound training", "conquestgame": "Conquest 2K26 team game", "ethnic": "Ethnic Day", "onam26": "Onam celebration 2026", "flavoura": "Flavoura '26 music", "flavourafood": "Flavoura '26 food stall"}
 # photos that are not 16:9
 WHOLE = {"campus", "stages", "nipmcert", "achievers", "studio", "alumnimeet", "community"}      # groups are shown uncropped
 DIM = {k: tuple(v) for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "photos.json"))).items()}      # full size of every photo; -md is 1280 and -sm 800 wide
 # photos chosen by hand: page -> heading -> photo; every page tells its own story
 HAND = {
- "": {"Programmes After Class 10, Plus Two and Graduation": "stages", "How We Teach": "seminarhall", "Student Life at Jai Bharath": "lasquadra", "admissions team": "counsel"},
- "about": {"How we teach": "symposium", "Our six institutions": "seminarhall", "Meet the Admissions team": "admission", "admissions team": "counsel"},
+ "": {"Programmes After Class 10, Plus Two and Graduation": "stages", "How We Teach": "simulation", "Student Life at Jai Bharath": "synerix", "admissions team": "counsel"},
+ "about": {"How we teach": "masterclass", "Our six institutions": "sympogroup", "Meet the Admissions team": "admission", "admissions team": "counsel"},
  "institutions/engineering": {"About the college": "evlab", "Learning environment": "ecelab", "Career readiness and placements": "placement", "Careers after B.Tech": "mentor", "Campus and student life": "techfest", "Admission 2027-28": "stages", "admissions team": "counsel"},
  "institutions/arts-and-science": {"About the college": "library", "Why choose the Arts and Science College": "convocation", "Learning approach": "bbaproject", "Skills graduates gain": "bbapresent", "Careers and further study": "commerce",
     "Placement support": "mentor", "Campus and student life": "artsfest", "Admission 2027-28": "admission", "admissions team": "counsel"},
- "institutions/management-studies": {"About the school": "nipmcert", "Career-focused add-ons": "studio", "Why choose the School of Management Studies": "symposium", "How the MBA is taught": "seminarhall", "BBA pathways": "bbapresent",
-    "Skills graduates gain": "achievers", "Careers after management programmes": "ngil", "Placement support": "placement", "Campus and student life": "lasquadra", "Admission 2027-28": "alumnimeet", "admissions team": "counsel"},
+ "institutions/management-studies": {"About the school": "iimk", "Career-focused add-ons": "finquest", "Why choose the School of Management Studies": "bangalore", "How the MBA is taught": "simulation", "BBA pathways": "bbapresent",
+    "Skills graduates gain": "conquestgame", "Careers after management programmes": "tvs", "Placement support": "grooming", "Campus and student life": "synerix", "Admission 2027-28": "alumnimeet", "admissions team": "counsel"},
  "institutions/social-work": {"About the school": "community", "Career-focused add-on": "mentor", "What you will study": "library", "Skills graduates gain": "nsscamp", "Careers after social work": "foodcheck", "Community and service": "nssteam",
     "Placement support": "placement", "Campus and student life": "campuslife", "Admission 2027-28": "stages", "admissions team": "counsel"},
  "institutions/polytechnic": {"About the college": "cnc", "Why choose a polytechnic diploma": "automation", "Learning approach": "evlab", "Skills diploma graduates gain": "inspection", "Careers after a diploma": "ecelab",
@@ -581,8 +609,8 @@ def pics_for(u):
     return [main, second, "placement"]
 
 # photos for the practical work and industry sections of a course page, different from the ones already on it
-WORK = {"bbapresent": ["commerce", "ngil"], "bbaproject": ["commerce", "ngil"], "mcalab": ["appdev", "datascience"], "community": ["socialwork", "nssteam"], "ailab": ["analytics", "robotics"], "appdev": ["mcalab", "datascience"], "computing": ["appdev", "network", "datascience"], "datascience": ["analytics", "appdev"], "network": ["ecelab", "appdev"], "cybersecurity": ["appdev", "forensics"], "forensics": ["appdev", "network"],
-        "management": ["commerce", "ngil"], "finance": ["commerce", "ngil"], "analytics": ["commerce", "appdev"], "marketing": ["commerce", "incubator"], "logistics": ["ngil", "commerce"], "aviation": ["mentor", "logistics"],
+WORK = {"bbapresent": ["simulation", "nitta"], "bbaproject": ["masterclass", "tvs"], "mcalab": ["appdev", "datascience"], "community": ["socialwork", "nssteam"], "ailab": ["analytics", "robotics"], "appdev": ["mcalab", "datascience"], "computing": ["appdev", "network", "datascience"], "datascience": ["analytics", "appdev"], "network": ["ecelab", "appdev"], "cybersecurity": ["appdev", "forensics"], "forensics": ["appdev", "network"],
+        "management": ["simulation", "tvs"], "finance": ["finquest", "budget"], "analytics": ["commerce", "appdev"], "marketing": ["commerce", "incubator"], "logistics": ["ictt", "logisticssdp"], "aviation": ["mentor", "logistics"],
         "iot": ["ecelab", "network"], "robotics": ["ecelab", "incubator"], "electrical": ["ecelab", "inspection"], "automation": ["ecelab", "inspection"], "cnc": ["polytechnic", "inspection"], "polytechnic": ["inspection", "automation"],
         "automobile": ["cnc", "inspection"], "civil": ["inspection", "incubator"], "inspection": ["cnc", "ngil"], "socialwork": ["nssteam", "mentor"], "psychology": ["mentor", "socialwork"], "health": ["foodcheck", "medsci"]}
 def work_pics(u):
@@ -596,13 +624,14 @@ def work_pics(u):
 # ------------------------------------------------------------------ no photo twice on a page
 TOPICS = ["appdev mcalab ailab datascience cybersecurity network forensics iot ecelab robotics incubator automation",
           "cnc polytechnic automobile evlab inspection automation electrical civil ecelab robotics",
-          "finance commerce bbapresent bbaproject analytics marketing management logistics ngil hrconclave studio mentor aviation nipmcert",
+          "finance commerce bbapresent bbaproject analytics marketing management logistics ngil hrconclave studio mentor aviation nipmcert simulation masterclass",
           "health medlab medsci foodcheck", "socialwork community nssteam nssgroup psychology",
           "campuslife artsfest christmas newyear dance lasquadra launch alumnimeet outbound sports techfest kif studio nssgroup",
-          "library lecture auditorium seminarhall symposium pathway mentor bbaproject", "admission counsel stages mentor pathway",
-          "placement achievers hrconclave convocation nipmcert ngil management alumnimeet", "campus gate atrium symposium seminarhall auditorium"]
+          "library lecture auditorium seminarhall symposium pathway mentor bbaproject masterclass softskills sympogroup", "admission counsel stages mentor pathway",
+          "placement achievers hrconclave convocation nipmcert ngil management alumnimeet softskills nipmhall", "campus gate atrium symposium seminarhall auditorium"]
 TOPICS = [t.split() for t in TOPICS]
-SPARE = "stages pathway atrium achievers symposium seminarhall nipmcert hrconclave lasquadra kif dance outbound newyear alumnimeet launch studio incubator mentor commerce evlab bbaproject auditorium christmas gate convocation artsfest campuslife nssteam".split()
+SPARE = "softskills sympogroup masterclass stages pathway atrium achievers symposium seminarhall nipmcert hrconclave lasquadra kif dance outbound newyear alumnimeet launch studio incubator mentor commerce evlab bbaproject auditorium christmas gate convocation artsfest campuslife nssteam".split()
+EVENT = set("iimk bangalore tvs immersion nitta ictt logisticssdp finquest grooming budget conclave26 hrpanel passingout synerix synerixdance conquest conquestgame ethnic onam26 flavoura flavourafood".split())      # one-off events, placed by hand only
 NAMED = {"library": "librar", "hostel": "hostel", "transport": "transport|bus", "sports": "sport", "campus": "building", "health": "health", "finance": "financ|bank|commerce|account"}
 FIG = re.compile(r'<figure class="photo[^"]*"><img src="/assets/img/photos/([\w-]+?)-md\.webp".*?</figure>', re.S)
 shown = {}                      # how many pages of each kind already use a photo
@@ -612,6 +641,33 @@ def swap(fig, a, b):
     fig = re.sub(r'alt="[^"]*" width="\d+" height="\d+"', lambda m: f'alt="{html.escape(PHOTOS[b], quote=True)}" width="{DIM[b][0]}" height="{DIM[b][1]}"', fig, count=1)
     return re.sub(r"<figcaption>.*?</figcaption>", lambda m: "<figcaption>" + REAL.get(b, "Illustrative image") + "</figcaption>", fig, count=1)
 
+# event photos placed by the heading that follows the photo
+PLACE = {
+ "": {"Commerce": "finquest", "Student achievements": "synerixdance", "Clubs and campus life": "onam26", "Leadership and Quality": "nipmhall", "Campus gallery": "flavoura", "Latest from campus": "bangalore"},
+ "about": {"Our Commitment to Career": "tvs", "Our Commitment to Innovation": "synerix", "Our Commitment to Community": "onam26", "Why Families Trust": "passingout", "Approvals and affiliations": "nipmhall"},
+ "about/messages": {"Message from the Academic": "iimk"},
+ "campus/campus-life": {"Student achievements": "synerix", "Workshops and seminars": "softskills", "Industrial visits": "nitta", "Annual arts fest": "synerixdance", "Cultural programmes": "onam26", "NSS and community": "nssteam", "Clubs and student groups": "flavoura", "Personality development": "conquestgame", "Why campus life matters": "conquest", "Student voice": "ethnic", "Still have": "flavourafood"},
+ "campus/facilities": {"Auditoriums and seminar": "logisticssdp", "Visit the campus": "sympogroup"},
+ "campus/hostel-and-transport": {"Mess and food": "flavourafood"},
+ "campus/news-and-events": {"Stay updated": "conclave26"},
+ "placements": {"Placement Support": "tvs", "100% Placement": "grooming", "Companies Where": "immersion", "The People Behind": "softskills", "Internships and": "nitta", "Alumni Network": "passingout", "The Career Enhancement": "conquestgame", "Still have": "iimk"},
+ "student-welfare": {"Our commitment": "conquest", "Career guidance": "grooming", "Inclusion": "ethnic", "Mentoring": "masterclass", "Scholarships and": "budget", "Still have": "flavoura"},
+ "institutions/arts-and-science": {"Campus and student life": "onam26"},
+ "institutions/management-studies": {"Shipping and Logistics": "ictt", "Human Resources": "hrpanel", "Finance": "budget", "Still have": "conclave26"},
+}
+def place(path, doc):
+    want = dict(PLACE.get(path, {})); skip = set(FIG.findall(doc)); out = []; pos = 0
+    for m in list(FIG.finditer(doc)):
+        h = re.search(r"<h[23][^>]*>(.*?)</h[23]>", doc[m.end():m.end() + 600], re.S)
+        h = re.sub(r"<[^>]+>", "", h.group(1)).strip() if h else ""
+        t = next((t for t in want if h == t or h.startswith(t) and len(t) > 9), None)
+        if t is None or FIG.search(doc[m.end():m.end() + 600].split("<h2")[0].split("<h3")[0]): continue
+        k = want.pop(t)
+        if k in skip: continue
+        out += [doc[pos:m.start()], swap(m.group(0), m.group(1), k)]; pos = m.end()
+    if want: print("not placed", path, want)
+    return "".join(out) + doc[pos:]
+
 def vary(path, doc):
     """Give every photo box on a page its own photo, and stop one photo from filling the whole site."""
     kind = shown.setdefault("course" if path.startswith("courses/") else "page", {}); cap = 9 if path.startswith("courses/") else 5
@@ -620,7 +676,7 @@ def vary(path, doc):
     figs = [m for m in FIG.finditer(doc) if not any(a < m.start() < b for a, b in spans)]; keys = [m.group(1) for m in figs]; used = set(); out = []; pos = 0
     for i, m in enumerate(figs):
         k = m.group(1); near = re.sub(r"<[^>]+>", " ", doc[max(0, m.start() - 500):m.start()] + doc[m.end():m.end() + 260]).lower()
-        named = k in NAMED and re.search(NAMED[k], near)
+        named = k in EVENT or k in NAMED and re.search(NAMED[k], near)
         if k in used or (i and not named and kind.get(k, 0) >= cap):
             free = lambda c: c not in used and c not in keys[i + 1:]
             near_ = [c for t in TOPICS if k in t for c in t if free(c)]

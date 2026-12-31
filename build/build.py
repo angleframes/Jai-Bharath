@@ -1022,6 +1022,32 @@ GAL = [("Campus", "campus", "College building", "campus"),
        ("Events", "events", "NIPM student chapter: certificates", "nipmcert"),
        ("Events", "events", "Student volunteers at the HR Conclave", "hrconclave"),
        ("Events", "events", "Studio visit", "studio"),
+       ("Events", "events", "Visit to IIM Kozhikode", "iimk"),
+       ("Events", "events", "Industry immersion at TVS Motor Company", "tvs"),
+       ("Events", "events", "Industry immersion programme, Bengaluru", "bangalore"),
+       ("Events", "events", "Company visit in Bengaluru", "immersion"),
+       ("Events", "events", "Industrial visit to Nitta Gelatin India", "nitta"),
+       ("Events", "events", "Supply chain and logistics development programme", "logisticssdp"),
+       ("Events", "events", "Supply chain study visit, Kochi", "ictt"),
+       ("Events", "events", "FINQUEST 10X share trading simulation launch", "finquest"),
+       ("Events", "events", "Vision to Impact masterclass", "masterclass"),
+       ("Events", "events", "Soft skills training programme", "softskills"),
+       ("Events", "events", "Dining etiquette and grooming session, Holiday Inn Kochi", "grooming"),
+       ("Events", "events", "Union Budget 2026-27 review, Kochi", "budget"),
+       ("Events", "events", "CII HR Conclave 2026", "conclave26"),
+       ("Events", "events", "HR Symposium 2K26: panel guests", "hrpanel"),
+       ("Events", "events", "HR Symposium 2K26: students and faculty", "sympogroup"),
+       ("Events", "events", "NIPM student chapter inauguration, college hall", "nipmhall"),
+       ("Events", "events", "Passing out ceremony, MBA 2024 batch", "passingout"),
+       ("Events", "events", "Synerix 2K26, national management fest", "synerix"),
+       ("Classrooms and Labs", "labs", "Stock exchange simulation game", "simulation"),
+       ("Arts and Sports", "arts", "Dance at Synerix 2K26", "synerixdance"),
+       ("Arts and Sports", "arts", "Onam celebration 2026", "onam26"),
+       ("Arts and Sports", "arts", "Ethnic Day", "ethnic"),
+       ("Arts and Sports", "arts", "Flavoura '26: music", "flavoura"),
+       ("Arts and Sports", "arts", "Flavoura '26: food stall", "flavourafood"),
+       ("Community", "community", "Conquest 2K26 outbound training", "conquest"),
+       ("Community", "community", "Conquest 2K26: team game", "conquestgame"),
        ("Arts and Sports", "arts", "Classical dance at the HR Symposium", "dance"),
        ("Arts and Sports", "arts", "Onam celebration", "artsfest"),
        ("Arts and Sports", "arts", "Christmas celebration", "christmas"),
@@ -1056,6 +1082,10 @@ news = phero("News and events", [("News", None)]) + f'''
 </article></div></section>
 <section class="sec alt"><div class="wrap">{head("Events", "Recent events")}
  <div class="ev-grid">{"".join(f'<article class="card pic-card reveal">{photo(k, small=True, tag=False)}<div class="pc"><h3>{t}</h3><p>{d}</p></div></article>' for k, t, d in [
+  ("tvs", "Industry immersion in Bengaluru", "In a three-day programme, MBA students visited iD Fresh Food, TVS Motor Company, Ashok Leyland and Mother Dairy."),
+  ("iimk", "Visit to IIM Kozhikode", "MBA students explored the India Business Museum at IIM Kozhikode, followed by an industrial visit to RG Foods."),
+  ("synerix", "Synerix 2K26", "Our national-level management fest, with more than 12 management and spot games."),
+  ("finquest", "FINQUEST 10X", "A share trading simulation launched at the School of Management Studies, with an expert talk on investment strategies and saving habits."),
   ("symposium", "HR Symposium 2K26", "Hosted by the School of Management Studies with the NIPM Kerala Chapter, together with the inauguration of the NIPM student chapter."),
   ("hrconclave", "HR Conclave student volunteers", "Our MBA students volunteered at the HR Conclave of the NIPM Kerala Chapter on 26 and 27 June 2026 at Le Meridien, Kochi."),
   ("lasquadra", "La Squadra outbound camp", "MBA students, faculty and alumni came together for management games, sports, adventure and team activities."),
@@ -1362,7 +1392,7 @@ def render(p):
 <script src="/assets/js/main.js?v={VER}"></script>
 </body>
 </html>'''
-    doc = rel_links(C2.vary_cards(C2.vary(p["path"], doc)), p["path"])
+    doc = rel_links(C2.vary_cards(C2.place(p["path"], C2.vary(p["path"], doc))), p["path"])
     # JS data urls (inside JSON) are absolute — fix them for the finder page
     if course_js:
         pre = "../" * (p["path"].count("/") + 1)

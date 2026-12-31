@@ -1599,3 +1599,6 @@ aside.faq-side>div{padding:18px 22px 24px}
 @media (max-width:980px){aside.faq-side{position:relative;top:auto}}
 .plist+.btn-row{margin-top:20px}
 @media (max-width:360px){.contact-list{grid-template-columns:minmax(0,1fr)}.contact-list>*{min-width:0;font-size:.88rem;gap:10px}.contact-list span{min-width:0;overflow-wrap:anywhere}}
+
+/* phone: caption is one thin line at the photo's foot, so faces stay visible */
+@media (max-width:760px){.m-grid .photo figcaption{left:0;right:0;bottom:0;max-width:none;padding:3px 8px;border-radius:0;font-size:.62rem;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(0,15,51,.66)}}
