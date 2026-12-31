@@ -1362,7 +1362,7 @@ def render(p):
 <script src="/assets/js/main.js?v={VER}"></script>
 </body>
 </html>'''
-    doc = rel_links(doc, p["path"])
+    doc = rel_links(C2.vary_cards(C2.vary(p["path"], doc)), p["path"])
     # JS data urls (inside JSON) are absolute — fix them for the finder page
     if course_js:
         pre = "../" * (p["path"].count("/") + 1)

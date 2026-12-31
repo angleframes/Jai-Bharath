@@ -591,3 +591,60 @@ def work_pics(u):
     for k in pool:
         if k not in used and k not in out: out.append(k)
     return out[:2]
+
+
+# ------------------------------------------------------------------ no photo twice on a page
+TOPICS = ["appdev mcalab ailab datascience cybersecurity network forensics iot ecelab robotics incubator automation",
+          "cnc polytechnic automobile evlab inspection automation electrical civil ecelab robotics",
+          "finance commerce bbapresent bbaproject analytics marketing management logistics ngil hrconclave studio mentor aviation nipmcert",
+          "health medlab medsci foodcheck", "socialwork community nssteam nssgroup psychology",
+          "campuslife artsfest christmas newyear dance lasquadra launch alumnimeet outbound sports techfest kif studio nssgroup",
+          "library lecture auditorium seminarhall symposium pathway mentor bbaproject", "admission counsel stages mentor pathway",
+          "placement achievers hrconclave convocation nipmcert ngil management alumnimeet", "campus gate atrium symposium seminarhall auditorium"]
+TOPICS = [t.split() for t in TOPICS]
+SPARE = "stages pathway atrium achievers symposium seminarhall nipmcert hrconclave lasquadra kif dance outbound newyear alumnimeet launch studio incubator mentor commerce evlab bbaproject auditorium christmas gate convocation artsfest campuslife nssteam".split()
+NAMED = {"library": "librar", "hostel": "hostel", "transport": "transport|bus", "sports": "sport", "campus": "building", "health": "health", "finance": "financ|bank|commerce|account"}
+FIG = re.compile(r'<figure class="photo[^"]*"><img src="/assets/img/photos/([\w-]+?)-md\.webp".*?</figure>', re.S)
+shown = {}                      # how many pages of each kind already use a photo
+
+def swap(fig, a, b):
+    fig = fig.replace(f"/photos/{a}-", f"/photos/{b}-").replace(f"/photos/{a}.webp", f"/photos/{b}.webp").replace(f".webp {DIM[a][0]}w", f".webp {DIM[b][0]}w")
+    fig = re.sub(r'alt="[^"]*" width="\d+" height="\d+"', lambda m: f'alt="{html.escape(PHOTOS[b], quote=True)}" width="{DIM[b][0]}" height="{DIM[b][1]}"', fig, count=1)
+    return re.sub(r"<figcaption>.*?</figcaption>", lambda m: "<figcaption>" + REAL.get(b, "Illustrative image") + "</figcaption>", fig, count=1)
+
+def vary(path, doc):
+    """Give every photo box on a page its own photo, and stop one photo from filling the whole site."""
+    kind = shown.setdefault("course" if path.startswith("courses/") else "page", {}); cap = 9 if path.startswith("courses/") else 5
+    spans = [m.span() for m in re.finditer(r'<a class="(?:cc-img|fcard|xcard)\b.*?</a>|<article class="xcard\b.*?</article>', doc, re.S)]      # course cards keep the photo of their course
+    cards = {k for a, b in spans for k in re.findall(r'<img src="/assets/img/photos/([\w-]+?)(?:-md|-sm)?\.webp', doc[a:b])}
+    figs = [m for m in FIG.finditer(doc) if not any(a < m.start() < b for a, b in spans)]; keys = [m.group(1) for m in figs]; used = set(); out = []; pos = 0
+    for i, m in enumerate(figs):
+        k = m.group(1); near = re.sub(r"<[^>]+>", " ", doc[max(0, m.start() - 500):m.start()] + doc[m.end():m.end() + 260]).lower()
+        named = k in NAMED and re.search(NAMED[k], near)
+        if k in used or (i and not named and kind.get(k, 0) >= cap):
+            free = lambda c: c not in used and c not in keys[i + 1:]
+            near_ = [c for t in TOPICS if k in t for c in t if free(c)]
+            pick = [c for c in near_ if c not in cards] or near_ or ([c for c in SPARE if free(c)] if k in used else [])
+            if pick: k = min(pick, key=lambda c: kind.get(c, 0))
+        used.add(k); out += [doc[pos:m.start()], m.group(0) if k == m.group(1) else swap(m.group(0), m.group(1), k)]; pos = m.end()
+    for k in used: kind[k] = kind.get(k, 0) + 1
+    return "".join(out) + doc[pos:]
+
+
+# course cards: when one photo would repeat in a list, the next card takes the closest other photo of the same field
+FIELD = {k: v.split() for k, v in {"finance": "finance commerce analytics bbaproject bbapresent", "commerce": "commerce finance analytics bbaproject", "analytics": "analytics datascience commerce bbaproject", "marketing": "marketing studio bbapresent",
+         "management": "management bbaproject nipmcert ngil hrconclave", "logistics": "logistics ngil management", "bbapresent": "bbapresent bbaproject commerce", "bbaproject": "bbaproject bbapresent commerce",
+         "automation": "automation robotics ecelab electrical evlab iot polytechnic cnc", "robotics": "robotics automation ailab iot", "cnc": "cnc polytechnic inspection automation", "polytechnic": "polytechnic cnc inspection", "inspection": "inspection cnc polytechnic civil ecelab",
+         "civil": "civil inspection", "electrical": "electrical ecelab evlab automation", "automobile": "automobile evlab polytechnic", "iot": "iot ecelab robotics", "ecelab": "ecelab iot electrical", "network": "network cybersecurity appdev iot mcalab",
+         "cybersecurity": "cybersecurity network forensics mcalab appdev", "forensics": "forensics cybersecurity mcalab appdev", "datascience": "datascience ailab analytics mcalab", "appdev": "appdev mcalab network", "mcalab": "mcalab appdev datascience", "ailab": "ailab datascience robotics",
+         "socialwork": "socialwork community nssteam", "community": "community socialwork nssteam", "computing": "computing mcalab appdev"}.items()}
+CARD = re.compile(r'<a class="(?:cc-img|xcard)\b.*?</a>|<article class="xcard\b.*?</article>', re.S)
+def vary_cards(doc):
+    seen = {}
+    for k in FIG.findall(CARD.sub("", doc)): seen[k] = seen.get(k, 0) + 1
+    def f(m):
+        k = re.search(r'<img src="/assets/img/photos/([\w-]+?)(?:-md|-sm)?\.webp', m.group(0))
+        if not k: return m.group(0)
+        k = k.group(1); b = min(FIELD.get(k, [k]), key=lambda c: seen.get(c, 0)); seen[b] = seen.get(b, 0) + 1
+        return m.group(0) if b == k else swap(m.group(0), k, b)
+    return CARD.sub(f, doc)
