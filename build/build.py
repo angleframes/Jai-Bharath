@@ -429,7 +429,7 @@ def home_plus(h):
     return alternate("".join(out))
 
 home = f'''
-<section class="tech-bg hero has-photo"><picture class="hero-bg"><source media="(max-width:760px)" srcset="/assets/img/photos/hero-gate-sm.webp"><img src="/assets/img/photos/hero-gate.webp" alt="The Jai Bharath main entrance gate with the college building behind it" width="1920" height="1280" fetchpriority="high" decoding="async"></picture><div class="wrap">
+<section class="tech-bg hero has-photo"><picture class="hero-bg"><source media="(max-width:760px)" srcset="/assets/img/photos/hero-gate-md.webp"><img src="/assets/img/photos/hero-gate-md.webp" srcset="/assets/img/photos/hero-gate-md.webp 1280w, /assets/img/photos/hero-gate.webp 2400w" sizes="100vw" alt="The Jai Bharath main entrance gate with the college building behind it" width="1920" height="1280" fetchpriority="high" decoding="async"></picture><div class="wrap">
  <div class="reveal">
   <span class="chip-live"><i></i>Admissions Open 2027–28</span>
   <h1>Jai Bharath Group of <span class="line2">Educational Institutions</span></h1>
@@ -918,7 +918,7 @@ BATCHES = [("MBA 2024–26 batch", [("Lenskart", None, [("Anagha V.V", "anagha-v
 PACKAGE = {"Lenskart": "Package 3.5 LPA"}
 def pcard(co, lg, w):
     name = f'<img src="/assets/img/logos/{lg}.webp" alt="{co}" loading="lazy" decoding="async">' if lg else f'<span class="pname">{co}</span>'
-    ppl = "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="314" height="314" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w)
+    ppl = "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w)
     return f'<article class="pcard reveal{" full" if len(w) > 3 else ""}{" eight" if len(w) == 8 else ""}"><h3 class="pco">{name}{f"<em>{PACKAGE[co]}</em>" if co in PACKAGE else ""}</h3><ul>{ppl}</ul></article>'
 TOP_PLACED = f'''
 <section class="sec alt" id="top-placements"><div class="wrap">
@@ -1107,7 +1107,7 @@ page("institutions", "Institutions | Jai Bharath Group, Perumbavoor", "Explore t
 
 GROUP_ICON = {"UG": "book", "PG": "badge", "BTECH": "cpu", "DIP": "gear", "HEALTH": "heart"}
 def course_card(c, label=None, pic=None):
-    return f"""<article class="ccard reveal"><a class="cc-img" href="/courses/{c["slug"]}" tabindex="-1" aria-hidden="true"><img src="/assets/img/photos/{pic or C2.pics_for(c["slug"])[0]}-sm.webp" alt="" loading="lazy" width="640" height="360"></a>
+    return f"""<article class="ccard reveal"><a class="cc-img" href="/courses/{c["slug"]}" tabindex="-1" aria-hidden="true"><img src="/assets/img/photos/{(k := pic or C2.pics_for(c["slug"])[0])}-sm.webp" {C2.srcset(k, "(max-width:760px) 60vw, 420px")} alt="" loading="lazy" width="800" height="450"></a>
  <div class="cc-top"><span class="cc-ico">{I[GROUP_ICON[c["group"]]]}</span><span class="lv">{c["level"]}</span></div>
  <h3><a href="/courses/{c["slug"]}">{label or c["name"]}</a></h3>
  <div class="cc-meta"><div><span>Duration</span><b>{c["duration"]}</b></div><div><span>Eligibility</span><b>{c["entry"]}</b></div></div>
@@ -1322,7 +1322,8 @@ def rel_links(doc, path):
         elif p == "": target = pre + "index.html"
         else: target = pre + p.rstrip("/") + "/index.html"
         return f'{attr}="{target}{rest}"'
-    return re.sub(r'(href|srcset|src|data-next)="/([^"]*)"', fix, doc)
+    doc = re.sub(r'(href|src|data-next)="/([^"]*)"', fix, doc)
+    return re.sub(r'srcset="([^"]*)"', lambda m: 'srcset="' + re.sub(r"(^|, )/", lambda k: k.group(1) + pre, m.group(1)) + '"', doc)
 
 def render(p):
     course_js = ""

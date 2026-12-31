@@ -170,7 +170,7 @@ REAL = {"campus": "Jai Bharath campus",
         "studio": "Studio visit", "hrconclave": "HR Conclave volunteers"}
 # photos that are not 16:9
 WHOLE = {"campus", "stages", "nipmcert", "achievers", "studio", "alumnimeet", "community"}      # groups are shown uncropped
-DIM = {**dict.fromkeys(("nipmcert", "achievers", "alumnimeet"), (1280, 960)), "campus": (1600, 977), "lecture": (1600, 901), "hrconclave": (1280, 543)}
+DIM = {k: tuple(v) for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "photos.json"))).items()}      # full size of every photo; -md is 1280 and -sm 800 wide
 # photos chosen by hand: page -> heading -> photo; every page tells its own story
 HAND = {
  "": {"Programmes After Class 10, Plus Two and Graduation": "stages", "How We Teach": "seminarhall", "Student Life at Jai Bharath": "lasquadra", "admissions team": "counsel"},
@@ -189,11 +189,16 @@ HAND = {
 }
 hand = {}      # the entry of the page being built
 
+def srcset(key, sizes):
+    """Three widths of a photo, so every screen gets a sharp one."""
+    b = f"/assets/img/photos/{key}"
+    return f'srcset="{b}-sm.webp 800w, {b}-md.webp 1280w, {b}.webp {DIM[key][0]}w" sizes="{sizes}"'
+
 def photo(key, cls="", small=False, eager=False, tag=True):
-    f = f"{key}-sm" if small else key
-    w, h = DIM.get(key, (1280, 720))
-    if small: w, h = 640, round(640 * h / w)
-    return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{f}.webp" alt="{html.escape(PHOTOS[key], quote=True)}" width="{w}" height="{h}"'
+    w, h = DIM[key]
+    c = cls.split()
+    sizes = "(max-width:760px) 100vw, 640px" if small else "(max-width:760px) 150vw, 1000px" if "tall" in c and "whole" not in c else "(max-width:760px) 110vw, 960px"
+    return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{key}-md.webp" {srcset(key, sizes)} alt="{html.escape(PHOTOS[key], quote=True)}" width="{w}" height="{h}"'
             f'{"" if eager else " loading=" + chr(34) + "lazy" + chr(34)} decoding="async">'
             f'{"<figcaption>" + REAL.get(key, "Illustrative image") + "</figcaption>" if tag else ""}</figure>')
 

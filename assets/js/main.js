@@ -352,7 +352,7 @@
       grid.style.display = list.length && view === 'grid' ? '' : 'none';
       $('#ctable').style.display = list.length && view === 'table' ? '' : 'none';
       grid.innerHTML = list.map(c => `
-        <article class="ccard"><a class="cc-img" href="${c.url}" tabindex="-1" aria-hidden="true"><img src="${c.img}" alt="" loading="lazy" width="640" height="360"></a>
+        <article class="ccard"><a class="cc-img" href="${c.url}" tabindex="-1" aria-hidden="true"><img src="${c.img}" alt="" loading="lazy" width="800" height="450"></a>
           <div class="cc-top"><span class="cc-ico">${c.icon}</span><span class="lv">${c.level}</span><span class="cc-id">#${String(C.indexOf(c) + 1).padStart(2, '0')}</span></div>
           <h3><a href="${c.url}">${c.name}</a></h3>
           <div class="cc-meta">
