@@ -811,7 +811,6 @@ html{scrollbar-color:var(--navy) var(--mist);scrollbar-width:thin}
 .photo{position:relative;overflow:hidden;border-radius:22px;background:var(--ink);isolation:isolate}
 .photo img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .photo:hover img{transform:scale(1.035)}
-.photo figcaption{position:absolute;left:12px;bottom:12px;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.04em;color:#E7F5FE;background:rgba(0,15,51,.72);backdrop-filter:blur(6px);padding:.28rem .55rem;border-radius:6px}
 .photo.tall{aspect-ratio:4/3;box-shadow:var(--shadow-lg)}
 .photo.wide{aspect-ratio:21/9;margin-bottom:1.4rem}
 .photo.tile{min-height:260px;height:100%}
@@ -959,7 +958,6 @@ html{scrollbar-color:var(--navy) var(--mist);scrollbar-width:thin}
 .cc-img img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
 .ccard:hover .cc-img img{transform:scale(1.05)}
 .gtile .photo{position:absolute;inset:0;z-index:-1;border-radius:0}
-.gtile .ill{position:absolute;top:14px;right:14px;font-family:var(--font-mono);font-size:.64rem;color:#E7F5FE;background:rgba(0,15,51,.6);padding:.25rem .5rem;border-radius:6px}
 .gallery+.note{margin-top:20px}
 .gtile{aspect-ratio:16/11}
 
@@ -1003,7 +1001,6 @@ html{scrollbar-color:var(--navy) var(--mist);scrollbar-width:thin}
 .faq-side{position:relative;top:auto;display:flex;align-items:flex-end;min-height:290px;border-radius:22px;overflow:hidden;isolation:isolate;background:var(--ink)}
 .faq-side .photo{position:absolute;inset:0;border-radius:0;z-index:-1}
 .faq-side .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,15,51,.94) 12%,rgba(0,15,51,.5) 60%,rgba(0,15,51,.12))}
-.faq-side .photo figcaption{bottom:auto;top:12px;z-index:1}
 .faq-side>div{padding:26px;width:100%}
 .faq-side h3,.faq-side h2{color:#fff;margin:.4rem 0 .3rem}
 .faq-side h2{font-size:1.5rem}
@@ -1112,7 +1109,6 @@ ol{list-style:none}
   .tcard>.photo,.pic-card>.photo,.kcard.pk>.photo,.xcard .photo{border-radius:0}
   .photo.wide{aspect-ratio:16/8;margin-bottom:1rem}
   .photo.tile{min-height:150px}
-  .photo figcaption,.gtile .ill{font-size:.6rem}
   .kgrid,.grid,.tgrid,.ccards{gap:10px}
   .kcard{padding:14px;gap:12px}
   .kcard h3{font-size:.98rem}
@@ -1139,7 +1135,6 @@ ol{list-style:none}
   .gallery{grid-template-columns:1fr 1fr;gap:10px}
   .gtile{aspect-ratio:1;padding:12px}
   .gtile .tg{display:none}
-  .gtile .ill{top:8px;right:8px}
   .gtile figcaption{font-size:.8rem;line-height:1.35}
   .tabs{flex-wrap:wrap;gap:6px;margin:0 0 16px}
   .tab{flex:none;max-width:100%;padding:.5rem .9rem;font-size:.85rem}
@@ -1277,7 +1272,6 @@ ol{list-style:none}
   .m-grid>.kcard.pk>.photo{height:104px}
   .m-grid h2,.m-grid h3,.tgrid.t3.m-grid .tcard h2,.m-grid .tcard h2{font-size:.95rem;line-height:1.3;text-wrap:wrap}
   .m-grid p,.m-grid li{font-size:.84rem;line-height:1.5}
-  .m-grid .photo figcaption{font-size:.54rem;padding:.2rem .4rem;left:8px;bottom:8px;max-width:calc(100% - 16px)}
   .m-grid>.photo.tile{min-height:0;height:100%}
   .m-grid .m-clamp{max-height:6em;font-size:.84rem}
   .m-grid .m-read{font-size:.82rem;padding-top:.4rem}
@@ -1337,7 +1331,6 @@ ol{list-style:none}
 .kgrid.c4 .kcard.pk>.photo{height:156px}
 .kgrid.c5 h3{font-size:.95rem}
 .kgrid.c5 p,.kgrid.c4 .pkb p{font-size:.88rem}
-.kgrid.c5 figcaption,.kgrid.c4 figcaption{font-size:.58rem;left:8px;bottom:8px}
 
 .itiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .itiles.three{grid-template-columns:repeat(3,1fr);gap:18px}
@@ -1517,7 +1510,6 @@ a.tl[href^="tel:"]{white-space:nowrap}
 
   .hero-stats{grid-template-columns:repeat(3,1fr);font-variant-numeric:tabular-nums}
   .m-grid>.tcard .eyebrow{display:none}
-  .photo figcaption,.m-grid .photo figcaption,.gtile .ill,.xb .lv,.m-grid .kn{font-size:.69rem;letter-spacing:0}
   .cc-meta span,.cc-meta div>span,.wizard-steps .ws b,.itile em,.fcard em{font-size:.69rem}
   .m-more{margin-bottom:12px}
 
@@ -1600,5 +1592,68 @@ aside.faq-side>div{padding:18px 22px 24px}
 .plist+.btn-row{margin-top:20px}
 @media (max-width:360px){.contact-list{grid-template-columns:minmax(0,1fr)}.contact-list>*{min-width:0;font-size:.88rem;gap:10px}.contact-list span{min-width:0;overflow-wrap:anywhere}}
 
-/* phone: caption is one thin line at the photo's foot, so faces stay visible */
-@media (max-width:760px){.m-grid .photo figcaption{left:0;right:0;bottom:0;max-width:none;padding:3px 8px;border-radius:0;font-size:.62rem;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(0,15,51,.66)}}
+
+
+/* =========================================================
+   Photos are shown whole: cards are 16:9 like their photos, side photos keep their own shape
+   ========================================================= */
+.photo img,.photo.wide img,.tcard>.photo img,.xcard .photo img,.kcard.pk>.photo img,.pic-card>.photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.photo:hover img,.itile:hover .photo img,.inum:hover .photo img,.ccard:hover .cc-img img{transform:none}
+.tcard>.photo,.tgrid.t3 .tcard>.photo,.kcard.pk>.photo,.kgrid.c4 .kcard.pk>.photo,.kgrid.c5 .kcard.pk>.photo,.pic-card>.photo,.xcard .photo,.xgrid.in .xcard .photo,.photo.wide,.cc-img{aspect-ratio:16/9;height:auto;min-height:0;width:100%;flex:none}
+.cc-img{width:auto}
+.photo.tall,.psplit .photo.tall,.photo.whole,.ph-media .photo{aspect-ratio:auto;height:auto;min-height:0}
+.photo.tall img,.photo.whole img{height:auto}
+.ph-grid{grid-template-columns:1fr 1fr}
+/* the photo starts level with the heading and stays beside a long text */
+.psplit{align-items:start}
+.psplit>.stack{align-self:start}
+.psplit>.reveal:has(.photo.tall){align-self:start}
+@media (min-width:981px){.psplit>.reveal:has(.photo.tall){position:sticky;top:104px}}
+.pstack{display:grid;gap:18px}
+@media (min-width:981px){
+  .psplit.pr:has(.p43),.psplit.pr.short{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .psplit.pl:has(.p43),.psplit.pl.short{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+}
+/* institution tiles: name under the photo */
+.itile,.itiles.three .itile{display:flex;flex-direction:column;min-height:0;background:var(--navy)}
+.itile .photo{position:relative;inset:auto;z-index:0;aspect-ratio:16/9}
+.itile .photo::after{display:none}
+.itile>span{position:static;flex:1;align-items:center;padding:13px 16px}
+/* question groups: title under the photo */
+.faq-side.has-photo{display:block;min-height:0;align-self:start}
+.faq-side.has-photo .photo{position:relative;inset:auto;z-index:0;aspect-ratio:16/9}
+.faq-side.has-photo .photo::after{display:none}
+.faq-side.has-photo>div{padding:20px 24px 24px}
+aside.faq-side.tech-bg{background:linear-gradient(160deg,var(--navy),var(--ink));border:1px solid rgba(108,203,250,.3)}
+aside.faq-side.tech-bg>div{position:relative;padding:28px 26px}
+/* admissions card that completes a row */
+.tcta{background:linear-gradient(160deg,var(--navy),var(--ink));border-color:rgba(108,203,250,.3)}
+.tcta h2{color:#fff}.tcta p{color:#C9D8F5}.tcta .eyebrow{color:var(--sky-300)}.tcta .btn-row{margin-top:1.1rem}
+/* figures */
+.inums{grid-auto-rows:auto}
+.inums{grid-template-columns:repeat(4,1fr)}
+.inum{min-height:0;display:flex;flex-direction:column;align-items:stretch}
+.inum .photo{position:relative;inset:auto;z-index:0;aspect-ratio:16/9;flex:none}
+.inum .photo::after{display:none}
+.inum .in-b{padding:18px 20px 22px;width:100%}
+.inum .in-n{font-size:clamp(2rem,3.1vw,2.7rem)}
+@media (max-width:1100px){.inums{grid-template-columns:1fr 1fr}}
+.gtile{aspect-ratio:16/9}
+@media (max-width:980px){.ph-grid{grid-template-columns:minmax(0,1fr)}.psplit .photo.tall{aspect-ratio:auto}}
+@media (max-width:760px){
+  .m-grid>.tcard>.photo,.tgrid.t3.m-grid>.tcard>.photo,.m-grid>.pic-card>.photo,.tcard>.photo,.tgrid.t3 .tcard>.photo,.pic-card>.photo,.kcard.pk>.photo,.m-grid>.kcard.pk>.photo,.kgrid.c4 .kcard.pk>.photo,.kgrid.c5 .kcard.pk>.photo,
+  .m-grid>.tcard.m-full>.photo,.tgrid.t3.m-grid>.tcard.m-full>.photo,.m-grid>.tcard:last-child:nth-child(odd)>.photo,.tgrid.t3.m-grid>.tcard:last-child:nth-child(odd)>.photo,.m-grid>.pic-card:last-child:nth-child(odd)>.photo,
+  .photo.wide,.xcard .photo,.xgrid.in .xcard .photo,.xgrid.m-grid .xcard .photo,.xgrid.in.m-grid .xcard .photo,.ccards .cc-img,.cc-img{aspect-ratio:16/9;height:auto;min-height:0}
+  .ph-media .photo{aspect-ratio:auto}
+  .xcard:not(.m-grid .xcard){align-items:center}
+  .xcard:not(.m-grid .xcard) .photo{width:42%}
+  .kcard.pk .kn{display:none}
+  .pstack{gap:12px}
+  .itile,.itiles.three .itile{min-height:0}
+  .itile>span{padding:10px 12px}
+  .inum .in-b{padding:12px}
+  .gtile,.gallery>.gtile:last-child:nth-child(odd){aspect-ratio:auto;padding:0;display:block}
+  .gtile .photo{position:relative;inset:auto;z-index:0;aspect-ratio:16/9}
+  .gtile>figcaption{position:static;display:block;padding:9px 11px 11px}
+  .faq-side.has-photo>div{padding:16px 18px 18px}
+}

@@ -5,9 +5,11 @@ build/content.json is produced from the two content PDFs by build/import_pdf.py.
 This module turns each page of that copy into page objects and HTML blocks.
 """
 import json, os, re, html
+import photo_map as PM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RAW = json.load(open(os.path.join(HERE, "content.json"), encoding="utf-8"))
+RAW = json.loads(open(os.path.join(HERE, "content.json"), encoding="utf-8").read()
+                 .replace("Yes, the hostel and mess are part of the gallery.", "Ask Admissions for the latest hostel photographs, or see the hostel when you visit the campus."))      # the gallery shows college photographs only
 
 # Instructions to the web team inside the copy: carried out in the build, not printed.
 SKIP_SECTIONS = {"Suggested structured data", "Alt text guidance for the website team"}
@@ -167,68 +169,25 @@ PHOTOS = {
  "hrconclave": "Twelve Jai Bharath student volunteers with name badges at the HR Conclave",
 }
 
-# real photographs, from the college newsletter (Chronicles 2025) and Instagram; everything else is illustrative
-REAL = {"campus": "Jai Bharath campus",
-        "lecture": "Expert talk on AI",
-        "computing": "Computer lab",
-        "management": "MBA students",
-        "auditorium": "MBA welcome programme",
-        "artsfest": "Onam celebration",
-        "campuslife": "Student life",
-        "placement": "Graduation day",
-        "finance": "Union Budget talk",
-        "analytics": "Power BI masterclass",
-        "logistics": "Industrial visit",
-        "gate": "Main gate",
-        "convocation": "Graduation day",
-        "atrium": "College lobby",
-        "kif": "Kerala Innovation Festival",
-        "nipm": "NIPM student chapter",
-        "newyear": "New Year celebration",
-        "christmas": "Christmas celebration",
-        "outbound": "Outbound training",
-        "ngil": "Industrial visit, NGIL",
-        "nssgroup": "NSS camp",
-        "nssteam": "NSS camp",
-        "nsscamp": "NSS camp",
-        "nipmcert": "NIPM student chapter", "achievers": "HR Symposium 2K26", "seminarhall": "HR Symposium 2K26", "symposium": "HR Symposium 2K26",
-        "dance": "HR Symposium 2K26", "lasquadra": "La Squadra outbound camp", "launch": "Christmas at La Squadra", "alumnimeet": "Alumni at La Squadra",
-        "studio": "Studio visit", "hrconclave": "HR Conclave volunteers",
-        # from the School of Management Studies posts on LinkedIn, 2025-26
-        "iimk": "Visit to IIM Kozhikode", "bangalore": "Industry immersion, Bengaluru", "tvs": "Industry visit, TVS Motor", "immersion": "Industry immersion, Bengaluru", "nitta": "Industrial visit, Nitta Gelatin", "ictt": "Supply chain study visit", "logisticssdp": "Logistics development programme", "simulation": "Finance simulation session", "finquest": "FINQUEST 10X launch", "masterclass": "Entrepreneurship masterclass", "softskills": "Soft skills training", "grooming": "Dining etiquette session, Kochi", "budget": "Union Budget review, Kochi", "conclave26": "HR Conclave 2026", "hrpanel": "HR Symposium 2K26 panel", "sympogroup": "HR Symposium 2K26", "nipmhall": "NIPM student chapter", "passingout": "MBA passing out ceremony", "synerix": "Synerix 2K26 management fest", "synerixdance": "Synerix 2K26", "conquest": "Conquest 2K26 outbound training", "conquestgame": "Conquest 2K26 team game", "ethnic": "Ethnic Day", "onam26": "Onam celebration 2026", "flavoura": "Flavoura '26 music", "flavourafood": "Flavoura '26 food stall"}
-# photos that are not 16:9
-WHOLE = {"campus", "stages", "nipmcert", "achievers", "studio", "alumnimeet", "community"}      # groups are shown uncropped
 DIM = {k: tuple(v) for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "photos.json"))).items()}      # full size of every photo; -md is 1280 and -sm 800 wide
-# photos chosen by hand: page -> heading -> photo; every page tells its own story
-HAND = {
- "": {"Programmes After Class 10, Plus Two and Graduation": "stages", "How We Teach": "simulation", "Student Life at Jai Bharath": "synerix", "admissions team": "counsel"},
- "about": {"How we teach": "masterclass", "Our six institutions": "sympogroup", "Meet the Admissions team": "admission", "admissions team": "counsel"},
- "institutions/engineering": {"About the college": "evlab", "Learning environment": "ecelab", "Career readiness and placements": "placement", "Careers after B.Tech": "mentor", "Campus and student life": "techfest", "Admission 2027-28": "stages", "admissions team": "counsel"},
- "institutions/arts-and-science": {"About the college": "library", "Why choose the Arts and Science College": "convocation", "Learning approach": "bbaproject", "Skills graduates gain": "bbapresent", "Careers and further study": "commerce",
-    "Placement support": "mentor", "Campus and student life": "artsfest", "Admission 2027-28": "admission", "admissions team": "counsel"},
- "institutions/management-studies": {"About the school": "iimk", "Career-focused add-ons": "finquest", "Why choose the School of Management Studies": "bangalore", "How the MBA is taught": "simulation", "BBA pathways": "bbapresent",
-    "Skills graduates gain": "conquestgame", "Careers after management programmes": "tvs", "Placement support": "grooming", "Campus and student life": "synerix", "Admission 2027-28": "alumnimeet", "admissions team": "counsel"},
- "institutions/social-work": {"About the school": "community", "Career-focused add-on": "mentor", "What you will study": "library", "Skills graduates gain": "nsscamp", "Careers after social work": "foodcheck", "Community and service": "nssteam",
-    "Placement support": "placement", "Campus and student life": "campuslife", "Admission 2027-28": "stages", "admissions team": "counsel"},
- "institutions/polytechnic": {"About the college": "cnc", "Why choose a polytechnic diploma": "automation", "Learning approach": "evlab", "Skills diploma graduates gain": "inspection", "Careers after a diploma": "ecelab",
-    "Placement support": "mentor", "Campus and student life": "sports", "Admission 2027-28": "stages", "admissions team": "counsel"},
- "institutions/para-medicals": {"About the institute": "medlab", "What a health inspector does": "foodcheck", "Why choose this programme": "gate", "What you will learn": "medsci", "Skills graduates gain": "community", "Career pathways": "mentor",
-    "Learning approach": "library", "Placement and career support": "placement", "Campus and student life": "nssgroup", "Admission 2027-28": "stages", "admissions team": "counsel"},
-}
-hand = {}      # the entry of the page being built
+ALTS = json.load(open(os.path.join(HERE, "alts.json"), encoding="utf-8"))
+def alt(key): return html.escape(PHOTOS.get(key) or ALTS[key], quote=True)
 
 def srcset(key, sizes):
-    """Three widths of a photo, so every screen gets a sharp one."""
-    b = f"/assets/img/photos/{key}"
-    return f'srcset="{b}-sm.webp 800w, {b}-md.webp 1280w, {b}.webp {DIM[key][0]}w" sizes="{sizes}"'
+    """All widths of a photo, so every screen gets a sharp one."""
+    b, w = f"/assets/img/photos/{key}", DIM[key][0]
+    big = f", {b}.webp {w}w" if w > 1280 else ""
+    return f'srcset="{b}-sm.webp 800w, {b}-md.webp {min(w, 1280)}w{big}" sizes="{sizes}"'
 
-def photo(key, cls="", small=False, eager=False, tag=True):
-    w, h = DIM[key]
-    c = cls.split()
-    sizes = "(max-width:760px) 100vw, 640px" if small else "(max-width:760px) 150vw, 1000px" if "tall" in c and "whole" not in c else "(max-width:760px) 110vw, 960px"
-    return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{key}-md.webp" {srcset(key, sizes)} alt="{html.escape(PHOTOS[key], quote=True)}" width="{w}" height="{h}"'
-            f'{"" if eager else " loading=" + chr(34) + "lazy" + chr(34)} decoding="async">'
-            f'{"<figcaption>" + REAL.get(key, "Illustrative image") + "</figcaption>" if tag else ""}</figure>')
+def photo(key, cls="", small=False, eager=False):
+    """One photo, never cropped: cards are 16:9 and take the "-c" version of a photo of another shape."""
+    if "+" in key: return f'<div class="pstack{" p43" if all(DIM[k][0] / DIM[k][1] < 1.4 for k in key.split("+")) else ""}">{"".join(photo(k, cls, small, eager) for k in key.split("+"))}</div>'
+    natural = bool({"tall", "whole"} & set(cls.split()))
+    f = key if natural or key + "-c" not in DIM else key + "-c"
+    w, h = DIM[f]
+    sizes = "(max-width:760px) 100vw, 640px" if small or natural else "(max-width:760px) 100vw, 860px"
+    return (f'<figure class="photo {cls}"><img src="/assets/img/photos/{f}-md.webp" {srcset(f, sizes)} alt="{alt(key)}" width="{w}" height="{h}"'
+            f'{"" if eager else " loading=" + chr(34) + "lazy" + chr(34)} decoding="async"></figure>')
 
 # ------------------------------------------------------------------ text helpers
 def esc(s): return html.escape(s, quote=False)
@@ -350,49 +309,18 @@ def cols_class(n, full, photos=False):
     if n == 4: return "c2"
     return "c3" if n % 3 != 1 else "c4"
 
-# photo that fits a heading, by keyword
-WORDS = [("why ", "campus"), ("cyber forensic", "forensics"), ("cyber", "cybersecurity"), ("internet of things", "iot"), ("artificial intelligence", "datascience"), ("computer", "appdev"), ("bca", "mcalab"), ("civil", "civil"), ("mechanical", "cnc"),
- ("automobile", "automobile"), ("electronics and comm", "network"), ("electrical", "electrical"), ("eee for", "electrical"), ("college of engineering", "evlab"), ("engineering", "robotics"), ("arts and science", "library"), ("b.com", "finance"),
- ("commerce", "finance"), ("shipping", "logistics"), ("business analytics", "analytics"), ("marketing", "marketing"), ("finance", "finance"), ("human resources", "admission"), ("operations", "logistics"), ("psychology", "psychology"),
- ("management studies", "management"), ("management", "management"), ("bba", "management"), ("mba", "management"), ("social work", "socialwork"), ("polytechnic", "polytechnic"), ("medical", "medlab"), ("health", "health"),
- ("library", "library"), ("hostel", "hostel"), ("rooms", "hostel"), ("mess", "campuslife"), ("transport", "transport"), ("routes", "transport"), ("day scholar", "transport"), ("location", "transport"), ("reach", "transport"), ("sport", "sports"),
- ("arts fest", "artsfest"), ("cultural", "artsfest"), ("celebration", "christmas"), ("jb fest", "techfest"), ("festival", "techfest"), ("innovation", "kif"), ("technology", "robotics"), ("entrepreneur", "robotics"), ("nss", "nssgroup"), ("outreach", "nssgroup"),
- ("community", "nssgroup"), ("auditorium", "auditorium"), ("workshop", "auditorium"), ("laborator", "computing"), ("industrial", "ngil"), ("internship", "logistics"), ("placement", "placement"), ("career", "placement"), ("launch", "placement"),
- ("counsel", "psychology"), ("wellbeing", "psychology"), ("mentor", "admission"), ("parent", "admission"), ("famil", "admission"), ("admissions team", "admission"), ("leadership", "achievers"), ("teach", "lecture"), ("learn", "lecture"),
- ("approval", "library"), ("academic", "library"), ("student", "campuslife"), ("club", "campuslife"), ("alumni", "convocation"), ("campus", "campus"), ("six institutions", "gate"), ("vision", "gate"), ("mission", "nssgroup")]
-POOL = ["campus", "lecture", "library", "campuslife", "mcalab", "management", "gate", "convocation", "atrium", "kif", "auditorium", "newyear", "techfest", "nssgroup", "placement", "admission", "artsfest", "sports", "robotics", "polytechnic", "analytics", "iot", "civil", "finance", "cnc", "datascience", "network", "marketing", "logistics", "automation", "electrical", "automobile", "hostel", "transport", "health", "psychology", "socialwork"]
-def wanted(title): return next((v for k, v in WORDS if k in title.lower()), None)
-def fit(title, used, pool=(), keep=()):
-    t = title.lower()
-    for k, v in WORDS:
-        if k in t and v not in used: used.add(v); return v
-    for v in list(pool) + POOL:
-        if v not in used and v not in keep: used.add(v); return v
-    used.clear(); return fit(title, used, pool)
+# card groups that carry a photo on every card
+PHOTO_CARDS = {"Why Students Choose Jai Bharath", "Areas of Expertise", "Branches in detail", "The six diplomas", "MBA specialisations", "Programme highlights", "Specialisations"}
 
-PHOTO_CARDS = {"Our Six Institutions", "Why Students Choose Jai Bharath", "Areas of Expertise", "Departments and Programme Areas", "Branches in detail", "The six diplomas", "MBA specialisations", "Programme highlights", "Placement support by stream", "Specialisations", "Programmes Offered"}
-
-PICKED = {"Why Students Choose Jai Bharath", "Areas of Expertise", "Departments and Programme Areas"}
-# photos chosen by hand for the home page cards
-PICK = {"A course for every stage": "pathway", "Six institutions, one campus": "campus", "Career-focused add-ons": "aviation", "Career guidance from the first year": "admission",
-        "Mentors who follow your progress": "mentor", "A place to build ideas": "incubator", "Life on campus": "artsfest", "A 25-year record": "convocation",
-        "Computer Science and Artificial Intelligence": "datascience", "Cyber Security and Digital Forensics": "cybersecurity", "Core Engineering": "automation",
-        "Electronics, Communication and Internet of Things": "ecelab", "Management, Commerce and Finance": "commerce", "Aviation, Logistics and Digital Marketing": "logistics",
-        "Social Work and Psychology": "nssgroup", "Public Health": "foodcheck",
-        "Computer Science and Engineering": "appdev", "Artificial Intelligence and Machine Learning": "ailab", "Cyber Security and Internet of Things": "iot", "Civil Engineering": "civil",
-        "Mechanical Engineering": "cnc", "Electrical and Electronics Engineering": "electrical", "Electronics and Communication Engineering": "network", "Management Studies": "bbapresent",
-        "Commerce": "finance", "Computer Applications": "mcalab", "Computer Science and Cyber Forensics": "forensics", "Psychology": "psychology", "Social Work": "community",
-        "Polytechnic Diplomas": "inspection", "Health Sciences": "health"}
-
-def cards(items, full, numbered=False, photos=False):
-    """items: (title, [html paragraphs])"""
-    out, seen = [], set()
+def cards(items, full, numbered=False, photos=None):
+    """items: (title, [html paragraphs]); photos: the page whose photo list the cards use"""
+    out = []
     for i, (t, ps) in enumerate(items):
         n = f'<span class="kn">{i+1:02d}</span>'
         body = "".join(f"<p>{p}</p>" for p in ps)
-        if photos: out.append(f'<div class="kcard pk">{photo(PICK.get(clean(t).rstrip(".")) if photos == "pick" else fit(t, seen), small=True)}<div class="pkb">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div></div>'); continue
+        if photos is not None: out.append(f'<div class="kcard pk">{photo(PM.find(photos, t), small=True)}<div class="pkb">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div></div>'); continue
         out.append(f'<div class="kcard">{n}<div><h3>{esc(clean(t))}</h3>{body}</div></div>')
-    return f'<div class="kgrid {cols_class(len(items), full, photos)}{" steps" if numbered else ""}">{"".join(out)}</div>'
+    return f'<div class="kgrid {cols_class(len(items), full, photos is not None)}{" steps" if numbered else ""}">{"".join(out)}</div>'
 
 def accordion(items):
     return '<div class="faq">' + "".join(f"<details><summary>{esc(q)}</summary><p>{a}</p></details>" for q, a in items) + "</div>"
@@ -419,14 +347,14 @@ def tokens(blocks):
         else: out.append((b["k"], b))
     return out
 
-def items_html(b, full, photos=False):
+def items_html(b, full, photos=None):
     ls = [lead(x) for x in b["items"]]
     if all(l and l[1] for l in ls):
         return cards([(l[0], [title_case_first(fmt(l[1]))]) for l in ls], full, b["k"] == "ol", photos)
     if b["k"] == "ol": return '<ol class="apply-steps">' + "".join(f"<li><span>{fmt(x)}</span></li>" for x in b["items"]) + "</ol>"
     return '<ul class="ticks">' + "".join(f"<li><span>{fmt(x)}</span></li>" for x in b["items"]) + "</ul>"
 
-def render(blocks, full=False, photos=False):
+def render(blocks, full=False, photos=None):
     tk, out, i = tokens(blocks), [], 0
     subs = [j for j, t in enumerate(tk) if t[0] == "sub"]
     while i < len(tk):
@@ -482,13 +410,10 @@ def size(blocks):
     return n
 
 # ------------------------------------------------------------------ site page bands
-def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=None):
+def bands(sections, label, page, start=1, first_alt=False, faq_btns=""):
     """Full-width bands for a list of sections. No half-empty rows: text pairs with a photo or with other text."""
-    pics, out, i, n, alt, flip = list(pics), [], 0, start, first_alt, False
-    seen = set() if seen is None else seen
-    keep = {wanted(h) for h, _ in sections}       # photos that a later heading asks for by name
-    seen.update(hand.values())
-    def pic(title): return hand[title] if title in hand else fit(title, seen, pics, keep)
+    out, i, n, alt, flip = [], 0, start, first_alt, False
+    def pic(title): return PM.find(page, title)
     def eb():
         nonlocal n
         n += 1
@@ -501,17 +426,18 @@ def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=Non
         nonlocal flip
         flip = not flip
         t = f'<div class="reveal stack">{eb()}<h2>{esc(h)}</h2>{render(bl)}</div>'
-        k_ = pic(h); f = f'<div class="reveal">{photo(k_, "tall whole" if k_ in WHOLE else "tall")}</div>'
-        band(f'<div class="split psplit" id="{slug(h)}">{t + f if flip else f + t}</div>')
+        f = f'<div class="reveal">{photo(pic(h), "tall")}</div>'
+        side = ("pr" if flip else "pl") + (" short" if size(bl) < 430 and kind(bl) == "text" else "")      # photo right or left; a short text gets a smaller photo
+        band(f'<div class="split psplit {side}" id="{slug(h)}">{t + f if flip else f + t}</div>')
     while i < len(sections):
         h, bl = sections[i]; k = kind(bl)
         if k == "faq":
             j = i
             while j < len(sections) and kind(sections[j][1]) == "faq": j += 1
             if j - i > 1:       # several question groups in a row: one titled photo per group
-                rows = "".join(f'<div class="faq-layout wide" id="{slug(a)}"><div class="faq-side">{photo(pic(a))}<div>{eb()}<h2>{esc(a)}</h2></div></div><div>{render(b)}</div></div>' for a, b in sections[i:j])
+                rows = "".join(f'<div class="faq-layout wide" id="{slug(a)}"><div class="faq-side has-photo">{photo(pic(a), small=True)}<div>{eb()}<h2>{esc(a)}</h2></div></div><div>{render(b)}</div></div>' for a, b in sections[i:j])
                 band(f'<div class="faq-groups">{rows}</div>'); i = j; continue
-            panel = f'<aside class="faq-side">{photo(pic("admissions team"))}<div><h3>Still have a question?</h3><p>Our admissions team can answer it.</p>{faq_btns}</div></aside>'
+            panel = f'<aside class="faq-side tech-bg"><span class="glow2"></span><div><span class="eyebrow">Admissions</span><h3>Still have a question?</h3><p>Our admissions team can answer it.</p>{faq_btns}</div></aside>'
             band(f'<div id="{slug(h)}"><div class="sec-head reveal">{eb()}<h2>{esc(h)}</h2></div><div class="faq-layout wide">{panel}<div>{render(bl)}</div></div></div>'); i += 1; continue
         if k == "text":
             j = i
@@ -520,8 +446,8 @@ def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=Non
             if len(run) >= 2:
                 three = len(run) % 3 != 1 and len(run) > 2 and max(size(b) for _, b in run) < 420
                 cells = [f'<article class="tcard reveal" id="{slug(a)}">{photo(pic(a), small=True)}<div class="tb">{eb()}<h2>{esc(a)}</h2>{render(b)}</div></article>' for a, b in run]
-                # an unfilled slot is completed with a photo tile
-                if len(cells) % (3 if three else 2): cells.insert(1, photo(pic("campus"), "tile reveal"))
+                # an unfilled slot is completed with an admissions card
+                if len(cells) % (3 if three else 2): cells.insert(1, f'<article class="tcard tcta reveal">{photo(pic("tile"), small=True)}<div class="tb"><span class="eyebrow">Admissions 2027–28</span><h2>Rise Beyond Limits.</h2><p>Talk to our admissions team about the course that fits you.</p>{faq_btns}</div></article>')
                 band(f'<div class="tgrid{" t3" if three else ""}">{"".join(cells)}</div>'); i = j; continue
             split(h, bl); i += 1; continue
         if size(bl) < 620 and sum(len(b.get("items", [1])) for b in bl) <= 7: split(h, bl); i += 1; continue
@@ -533,7 +459,7 @@ def bands(sections, label, pics, start=1, first_alt=False, faq_btns="", seen=Non
         if intro and rest:
             hd = f'<div class="hsplit reveal"><div>{eb()}<h2>{esc(h)}</h2></div><div>{render(intro)}</div></div>'
         else: hd = f'<div class="sec-head reveal">{eb()}<h2>{esc(h)}</h2></div>'
-        band(f'<div id="{slug(h)}">{hd}{render(rest or intro, True, "pick" if h in PICKED else h in PHOTO_CARDS)}</div>', dark); i += 1
+        band(f'<div id="{slug(h)}">{hd}{render(rest or intro, True, page if h in PHOTO_CARDS else None)}</div>', dark); i += 1
     return "".join(out)
 
 # ------------------------------------------------------------------ course page sections
@@ -584,123 +510,3 @@ def combos_for(base):
 def addon_name(u):
     n = COURSE[u].name
     return n.split(" with ", 1)[1] if " with " in n else n
-
-def pics_for(u):
-    """Main and supporting photos for a course URL."""
-    base = {"bba": "bbapresent", "bba-ktu": "bbaproject", "bba-hon": "marketing", "bca": "appdev", "bcom": "finance", "bsc-computer": "datascience", "bsc-cyber": "forensics", "bsc-psy": "psychology", "bsc": "computing",
-            "bsw": "socialwork", "msw": "community", "mba-ship": "logistics", "mba": "management", "mca": "mcalab",
-            "btech-artificial": "ailab", "btech-ai": "ailab", "btech-cse-internet": "iot", "btech-cse-cyber-security": "cybersecurity", "btech-computer": "appdev", "btech-cse": "appdev",
-            "btech-civil": "civil", "btech-mech": "cnc", "btech-electrical": "electrical", "btech-eee": "electrical", "btech-electronics": "iot", "btech-ece": "iot",
-            "diploma-computer": "network", "diploma-mech": "polytechnic", "diploma-civil": "civil", "diploma-cyber": "forensics", "diploma-e": "electrical", "diploma-auto": "automobile",
-            "diploma-health": "health", "lateral": "polytechnic"}
-    b = next(v for k, v in sorted(base.items(), key=lambda x: -len(x[0])) if u.startswith(k))
-    add = None
-    if u in COMBO:
-        tail = u
-        for k, v in [("robotics-cyber", "robotics"), ("robotics", "automation"), ("industrial-automation", "automation"), ("cloud", "network"), ("networking", "network"), ("cybersecurity", "cybersecurity"),
-                     ("forensics", "forensics"), ("digital-marketing", "marketing"), ("banking", "finance"), ("aviation", "aviation"), ("logistics", "logistics"), ("cma", "finance"), ("acca", "finance"),
-                     ("analytics", "analytics"), ("qa-qc", "inspection"), ("cnc", "cnc"), ("mep", "civil"), ("building", "civil"), ("data-science", "datascience")]:
-            if k in tail: add = v; break
-    extra = {"bbapresent": "analytics", "bbaproject": "analytics", "marketing": "analytics", "mcalab": "network", "community": "nssgroup", "ailab": "datascience", "appdev": "network", "network": "appdev", "computing": "network", "finance": "analytics", "management": "analytics", "socialwork": "nssgroup", "psychology": "library", "forensics": "cybersecurity", "cybersecurity": "network",
-             "datascience": "computing", "iot": "robotics", "civil": "lecture", "cnc": "automation", "electrical": "automation", "automobile": "polytechnic", "polytechnic": "cnc", "health": "library", "logistics": "management"}
-    main = add or b
-    second = b if add and b != add else extra.get(b, "library")
-    if second == main: second = "lecture"
-    return [main, second, "placement"]
-
-# photos for the practical work and industry sections of a course page, different from the ones already on it
-WORK = {"bbapresent": ["simulation", "nitta"], "bbaproject": ["masterclass", "tvs"], "mcalab": ["appdev", "datascience"], "community": ["socialwork", "nssteam"], "ailab": ["analytics", "robotics"], "appdev": ["mcalab", "datascience"], "computing": ["appdev", "network", "datascience"], "datascience": ["analytics", "appdev"], "network": ["ecelab", "appdev"], "cybersecurity": ["appdev", "forensics"], "forensics": ["appdev", "network"],
-        "management": ["simulation", "tvs"], "finance": ["finquest", "budget"], "analytics": ["commerce", "appdev"], "marketing": ["commerce", "incubator"], "logistics": ["ictt", "logisticssdp"], "aviation": ["mentor", "logistics"],
-        "iot": ["ecelab", "network"], "robotics": ["ecelab", "incubator"], "electrical": ["ecelab", "inspection"], "automation": ["ecelab", "inspection"], "cnc": ["polytechnic", "inspection"], "polytechnic": ["inspection", "automation"],
-        "automobile": ["cnc", "inspection"], "civil": ["inspection", "incubator"], "inspection": ["cnc", "ngil"], "socialwork": ["nssteam", "mentor"], "psychology": ["mentor", "socialwork"], "health": ["foodcheck", "medsci"]}
-def work_pics(u):
-    used = pics_for(u); pool = [*WORK.get(used[0], []), *WORK.get(used[1], []), "ngil", "incubator", "mentor"]
-    out = []
-    for k in pool:
-        if k not in used and k not in out: out.append(k)
-    return out[:2]
-
-
-# ------------------------------------------------------------------ no photo twice on a page
-TOPICS = ["appdev mcalab ailab datascience cybersecurity network forensics iot ecelab robotics incubator automation",
-          "cnc polytechnic automobile evlab inspection automation electrical civil ecelab robotics",
-          "finance commerce bbapresent bbaproject analytics marketing management logistics ngil hrconclave studio mentor aviation nipmcert simulation masterclass",
-          "health medlab medsci foodcheck", "socialwork community nssteam nssgroup psychology",
-          "campuslife artsfest christmas newyear dance lasquadra launch alumnimeet outbound sports techfest kif studio nssgroup",
-          "library lecture auditorium seminarhall symposium pathway mentor bbaproject masterclass softskills sympogroup", "admission counsel stages mentor pathway",
-          "placement achievers hrconclave convocation nipmcert ngil management alumnimeet softskills nipmhall", "campus gate atrium symposium seminarhall auditorium"]
-TOPICS = [t.split() for t in TOPICS]
-SPARE = "softskills sympogroup masterclass stages pathway atrium achievers symposium seminarhall nipmcert hrconclave lasquadra kif dance outbound newyear alumnimeet launch studio incubator mentor commerce evlab bbaproject auditorium christmas gate convocation artsfest campuslife nssteam".split()
-EVENT = set("iimk bangalore tvs immersion nitta ictt logisticssdp finquest grooming budget conclave26 hrpanel passingout synerix synerixdance conquest conquestgame ethnic onam26 flavoura flavourafood".split())      # one-off events, placed by hand only
-NAMED = {"library": "librar", "hostel": "hostel", "transport": "transport|bus", "sports": "sport", "campus": "building", "health": "health", "finance": "financ|bank|commerce|account"}
-FIG = re.compile(r'<figure class="photo[^"]*"><img src="/assets/img/photos/([\w-]+?)-md\.webp".*?</figure>', re.S)
-shown = {}                      # how many pages of each kind already use a photo
-
-def swap(fig, a, b):
-    fig = fig.replace(f"/photos/{a}-", f"/photos/{b}-").replace(f"/photos/{a}.webp", f"/photos/{b}.webp").replace(f".webp {DIM[a][0]}w", f".webp {DIM[b][0]}w")
-    fig = re.sub(r'alt="[^"]*" width="\d+" height="\d+"', lambda m: f'alt="{html.escape(PHOTOS[b], quote=True)}" width="{DIM[b][0]}" height="{DIM[b][1]}"', fig, count=1)
-    return re.sub(r"<figcaption>.*?</figcaption>", lambda m: "<figcaption>" + REAL.get(b, "Illustrative image") + "</figcaption>", fig, count=1)
-
-# event photos placed by the heading that follows the photo
-PLACE = {
- "": {"Commerce": "finquest", "Student achievements": "synerixdance", "Clubs and campus life": "onam26", "Leadership and Quality": "nipmhall", "Campus gallery": "flavoura", "Latest from campus": "bangalore"},
- "about": {"Our Commitment to Career": "tvs", "Our Commitment to Innovation": "synerix", "Our Commitment to Community": "onam26", "Why Families Trust": "passingout", "Approvals and affiliations": "nipmhall"},
- "about/messages": {"Message from the Academic": "iimk"},
- "campus/campus-life": {"Student achievements": "synerix", "Workshops and seminars": "softskills", "Industrial visits": "nitta", "Annual arts fest": "synerixdance", "Cultural programmes": "onam26", "NSS and community": "nssteam", "Clubs and student groups": "flavoura", "Personality development": "conquestgame", "Why campus life matters": "conquest", "Student voice": "ethnic", "Still have": "flavourafood"},
- "campus/facilities": {"Auditoriums and seminar": "logisticssdp", "Visit the campus": "sympogroup"},
- "campus/hostel-and-transport": {"Mess and food": "flavourafood"},
- "campus/news-and-events": {"Stay updated": "conclave26"},
- "placements": {"Placement Support": "tvs", "100% Placement": "grooming", "Companies Where": "immersion", "The People Behind": "softskills", "Internships and": "nitta", "Alumni Network": "passingout", "The Career Enhancement": "conquestgame", "Still have": "iimk"},
- "student-welfare": {"Our commitment": "conquest", "Career guidance": "grooming", "Inclusion": "ethnic", "Mentoring": "masterclass", "Scholarships and": "budget", "Still have": "flavoura"},
- "institutions/arts-and-science": {"Campus and student life": "onam26"},
- "institutions/management-studies": {"Shipping and Logistics": "ictt", "Human Resources": "hrpanel", "Finance": "budget", "Still have": "conclave26"},
-}
-def place(path, doc):
-    want = dict(PLACE.get(path, {})); skip = set(FIG.findall(doc)); out = []; pos = 0
-    for m in list(FIG.finditer(doc)):
-        h = re.search(r"<h[23][^>]*>(.*?)</h[23]>", doc[m.end():m.end() + 600], re.S)
-        h = re.sub(r"<[^>]+>", "", h.group(1)).strip() if h else ""
-        t = next((t for t in want if h == t or h.startswith(t) and len(t) > 9), None)
-        if t is None or FIG.search(doc[m.end():m.end() + 600].split("<h2")[0].split("<h3")[0]): continue
-        k = want.pop(t)
-        if k in skip: continue
-        out += [doc[pos:m.start()], swap(m.group(0), m.group(1), k)]; pos = m.end()
-    if want: print("not placed", path, want)
-    return "".join(out) + doc[pos:]
-
-def vary(path, doc):
-    """Give every photo box on a page its own photo, and stop one photo from filling the whole site."""
-    kind = shown.setdefault("course" if path.startswith("courses/") else "page", {}); cap = 9 if path.startswith("courses/") else 5
-    spans = [m.span() for m in re.finditer(r'<a class="(?:cc-img|fcard|xcard)\b.*?</a>|<article class="xcard\b.*?</article>', doc, re.S)]      # course cards keep the photo of their course
-    cards = {k for a, b in spans for k in re.findall(r'<img src="/assets/img/photos/([\w-]+?)(?:-md|-sm)?\.webp', doc[a:b])}
-    figs = [m for m in FIG.finditer(doc) if not any(a < m.start() < b for a, b in spans)]; keys = [m.group(1) for m in figs]; used = set(); out = []; pos = 0
-    for i, m in enumerate(figs):
-        k = m.group(1); near = re.sub(r"<[^>]+>", " ", doc[max(0, m.start() - 500):m.start()] + doc[m.end():m.end() + 260]).lower()
-        named = k in EVENT or k in NAMED and re.search(NAMED[k], near)
-        if k in used or (i and not named and kind.get(k, 0) >= cap):
-            free = lambda c: c not in used and c not in keys[i + 1:]
-            near_ = [c for t in TOPICS if k in t for c in t if free(c)]
-            pick = [c for c in near_ if c not in cards] or near_ or ([c for c in SPARE if free(c)] if k in used else [])
-            if pick: k = min(pick, key=lambda c: kind.get(c, 0))
-        used.add(k); out += [doc[pos:m.start()], m.group(0) if k == m.group(1) else swap(m.group(0), m.group(1), k)]; pos = m.end()
-    for k in used: kind[k] = kind.get(k, 0) + 1
-    return "".join(out) + doc[pos:]
-
-
-# course cards: when one photo would repeat in a list, the next card takes the closest other photo of the same field
-FIELD = {k: v.split() for k, v in {"finance": "finance commerce analytics bbaproject bbapresent", "commerce": "commerce finance analytics bbaproject", "analytics": "analytics datascience commerce bbaproject", "marketing": "marketing studio bbapresent",
-         "management": "management bbaproject nipmcert ngil hrconclave", "logistics": "logistics ngil management", "bbapresent": "bbapresent bbaproject commerce", "bbaproject": "bbaproject bbapresent commerce",
-         "automation": "automation robotics ecelab electrical evlab iot polytechnic cnc", "robotics": "robotics automation ailab iot", "cnc": "cnc polytechnic inspection automation", "polytechnic": "polytechnic cnc inspection", "inspection": "inspection cnc polytechnic civil ecelab",
-         "civil": "civil inspection", "electrical": "electrical ecelab evlab automation", "automobile": "automobile evlab polytechnic", "iot": "iot ecelab robotics", "ecelab": "ecelab iot electrical", "network": "network cybersecurity appdev iot mcalab",
-         "cybersecurity": "cybersecurity network forensics mcalab appdev", "forensics": "forensics cybersecurity mcalab appdev", "datascience": "datascience ailab analytics mcalab", "appdev": "appdev mcalab network", "mcalab": "mcalab appdev datascience", "ailab": "ailab datascience robotics",
-         "socialwork": "socialwork community nssteam", "community": "community socialwork nssteam", "computing": "computing mcalab appdev"}.items()}
-CARD = re.compile(r'<a class="(?:cc-img|xcard)\b.*?</a>|<article class="xcard\b.*?</article>', re.S)
-def vary_cards(doc):
-    seen = {}
-    for k in FIG.findall(CARD.sub("", doc)): seen[k] = seen.get(k, 0) + 1
-    def f(m):
-        k = re.search(r'<img src="/assets/img/photos/([\w-]+?)(?:-md|-sm)?\.webp', m.group(0))
-        if not k: return m.group(0)
-        k = k.group(1); b = min(FIELD.get(k, [k]), key=lambda c: seen.get(c, 0)); seen[b] = seen.get(b, 0) + 1
-        return m.group(0) if b == k else swap(m.group(0), k, b)
-    return CARD.sub(f, doc)
