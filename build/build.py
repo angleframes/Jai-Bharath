@@ -317,6 +317,7 @@ EMPLOYERS_HOME = ["Aabasoft", "Spider Technosoft", "Neural Networks", "Meeker In
 # company logos: name -> (file, display name, white artwork that needs a navy tile)
 LOGOS = {"SAP": ("sap.svg", 0), "Cisco": ("cisco.svg", 0), "Automation Anywhere": ("automation-anywhere.svg", 0), "Microsoft": ("microsoft.svg", 0), "IBM": ("ibm.svg", 0), "C-APT": ("c-apt.webp", 0),
          "Aabasoft": ("aabasoft.svg", 1), "Tata 1mg Logistics": ("tata-1mg.png", 0), "TATA 1mg Logistics": ("tata-1mg.png", 0), "Bizpole Business Solutions": ("bizpole.png", 0),
+         "Spider Technosoft": ("spider-technosoft.webp", 0), "Neural Networks": ("neural-networks.svg", 0), "Meeker India Energies": ("meeker.webp", 0),
          "Menzies Aviation": ("menzies.svg", 1), "Menzies Aviation Bangalore": ("menzies.svg", 1)}
 PARTNERS = ["SAP", "Cisco", "Automation Anywhere", "Microsoft", "IBM", "C-APT"]
 def logo_img(n): return f'<img src="/assets/img/logos/{LOGOS[n][0]}" alt="{esc(n)}" loading="lazy" decoding="async">'
@@ -874,11 +875,11 @@ TOP = [("Reliance Retail", "reliance-retail", [("Sreehari Sabu", "sreehari-sabu"
        ("EY", "ey", [("Vinayak", "vinayak"), ("Tiya Thomas Mani", "tiya-thomas-mani"), ("Sreelekshmi K.U", "sreelekshmi")]),
        ("HCLTech", "hcltech", [("Nithin Krishna P.A", "nithin-krishna"), ("Bhadra Shashidharan", "bhadra-shashidharan"), ("Anjusha P.C", "anjusha")]),
        ("Aditya Birla Lifestyle Brands", "aditya-birla-lifestyle", [("Krishna Priya Rajeev", "krishna-priya-rajeev"), ("Mrudhula Mohan E", "mrudhula-mohan"), ("Anagha M", "anagha"), ("Sona T.G", "sona"), ("Jinsiya", "jinsiya"), ("Thejin Kannipoyil", "thejin-kannipoyil")])]
-BATCHES = [("MBA 2024–26 batch", [("Lenskart", None, [("Anagha V.V", "anagha-vv"), ("Rizwana Seri", "rizwana-seri"), ("Krishnapriya", "krishnapriya"), ("Sreya C.K", "sreya-ck"), ("Raisal Martin", "raisal-martin"),
+BATCHES = [("MBA 2024–26 batch", [("Lenskart", "lenskart.svg", [("Anagha V.V", "anagha-vv"), ("Rizwana Seri", "rizwana-seri"), ("Krishnapriya", "krishnapriya"), ("Sreya C.K", "sreya-ck"), ("Raisal Martin", "raisal-martin"),
        ("Anarsha V", "anarsha"), ("Anagha K.K", "anagha-kk"), ("Karishma K", "karishma")])]), ("MBA 2023–25 batch", TOP)]
 PACKAGE = {"Lenskart": "Package 3.5 LPA"}
 def pcard(co, lg, w):
-    name = f'<img src="/assets/img/logos/{lg}.webp" alt="{co}" loading="lazy" decoding="async">' if lg else f'<span class="pname">{co}</span>'
+    name = f'<img src="/assets/img/logos/{lg if "." in lg else lg + ".webp"}" alt="{co}" loading="lazy" decoding="async">' if lg else f'<span class="pname">{co}</span>'
     ppl = "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w)
     return f'<article class="pcard reveal{" full" if len(w) > 3 else ""}{" eight" if len(w) == 8 else ""}"><h3 class="pco">{name}{f"<em>{PACKAGE[co]}</em>" if co in PACKAGE else ""}</h3><ul>{ppl}</ul></article>'
 TOP_PLACED = f'''

@@ -1662,3 +1662,7 @@ aside.faq-side.tech-bg>div{position:relative;padding:28px 26px}
 .field:has([required])>label:not(.upload)::after{content:" *";color:var(--sky);font-weight:700}
 .req-note{font-size:.84rem;color:var(--muted);margin-bottom:1rem}
 @media (max-width:760px){.form .row2.one{grid-template-columns:minmax(0,1fr)}}
+.logo-chip{height:72px;padding-block:0}
+.logo-chip img[src*="spider-"]{height:54px}
+.logo-chip img[src*="neural-"],.logo-chip img[src*="meeker"]{height:38px;max-width:170px}
+.pco img[src*="lenskart"]{width:170px}
