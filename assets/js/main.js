@@ -102,7 +102,19 @@
   }));
 
   // inline validation
-  const MSG = { required: 'Please fill in this field.', choose: 'Please choose an option.', pattern: 'Please enter a valid mobile number.', email: 'Please enter a valid email address.', check: 'Please confirm to continue.' };
+  const MSG = { required: 'Please fill in this field.', choose: 'Please choose an option.', pattern: 'Please enter a valid mobile number.', email: 'Please enter a valid email address.', mobile: 'Please enter a valid 10-digit mobile number.', aadhaar: 'Please enter a valid 12-digit Aadhaar card number.', appcode: 'Please enter a valid application code or mobile number.', check: 'Please confirm to continue.' };
+  // Aadhaar numbers end in a Verhoeff check digit, so a mistyped number is caught here
+  const VD = ['0123456789', '1234067895', '2340178956', '3401289567', '4012395678', '5987604321', '6598710432', '7659821043', '8765932104', '9876543210'];
+  const VP = ['0123456789', '1576283094', '5803796142', '8916043527', '9453126870', '4286573901', '2793806415', '7046913258'];
+  const KIND = {
+    mobile: v => /^(?:\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, '')),
+    aadhaar: v => { const n = v.replace(/\s/g, ''); return /^[2-9]\d{11}$/.test(n) && [...n].reverse().reduce((c, d, i) => +VD[c][VP[i % 8][d]], 0) === 0; },
+    appcode: v => /^[+A-Za-z0-9][A-Za-z0-9 \/-]{3,24}$/.test(v)
+  };
+  $$('input[data-kind=aadhaar]').forEach(el => el.addEventListener('input', () => {
+    const end = el.selectionStart === el.value.length, v = el.value.replace(/\D/g, '').slice(0, 12).replace(/(\d{4})(?=\d)/g, '$1 ');
+    if (v !== el.value && (end || /[^\d ]/.test(el.value))) el.value = v;
+  }));
   function holder(el) { return el.closest('.field') || el.closest('.check') || el.parentElement; }
   function clearErr(h) { h.classList.remove('invalid'); const e = h.querySelector('.err'); if (e) e.remove(); }
   function problem(el) {
@@ -110,6 +122,7 @@
     const v = (el.value || '').trim();
     if (el.type === 'checkbox') return el.required && !el.checked ? MSG.check : '';
     if (el.required && !v) return el.tagName === 'SELECT' ? MSG.choose : MSG.required;
+    if (v && el.dataset.kind && !KIND[el.dataset.kind](v)) return MSG[el.dataset.kind];
     if (v && el.pattern && !new RegExp('^(?:' + el.pattern + ')$').test(v)) return MSG.pattern;
     if (v && el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return MSG.email;
     return '';
@@ -196,7 +209,8 @@
         const out = $('#review-out'); out.innerHTML = '';
         $$('input,select,textarea', wiz).forEach(el => {
           if (!el.name || el.type === 'checkbox' || el.hasAttribute('data-skip')) return;
-          const v = el.type === 'file' ? Array.from(el.files).map(f => f.name).join(', ') : el.value;
+          let v = el.type === 'file' ? Array.from(el.files).map(f => f.name).join(', ') : el.value;
+          if (el.dataset.kind === 'aadhaar' && v) v = 'XXXX XXXX ' + v.replace(/\D/g, '').slice(-4);
           out.insertAdjacentHTML('beforeend', `<dt>${el.dataset.label || el.name}</dt><dd>${v ? v.replace(/</g, '&lt;') : '—'}</dd>`);
         });
       }

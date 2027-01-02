@@ -1209,10 +1209,11 @@ apply = phero("Online application", [("Admission", "/admissions"), ("Apply Onlin
 <section class="sec"><div class="wrap" style="max-width:900px">
 <form novalidate id="wizard" class="card" style="padding:36px" data-next="/pay-fees">
  <div class="wizard-steps">{"".join(f'<div class="ws{" on" if i == 0 else ""}"><b>STEP 0{i+1}</b>{t}</div>' for i, t in enumerate(["Personal details", "Academic details", "Course and add-on", "Documents", "Review"]))}</div>
- <div class="wpanel on"><div class="form">
+ <div class="wpanel on"><p class="req-note">Fields marked * are compulsory.</p><div class="form">
   <div class="row2"><div class="field"><label>Full name</label><input name="name" data-label="Full name" required></div><div class="field"><label>Date of birth</label><div class="dob"><select name="dob_d" data-skip required aria-label="Day"><option value="">Day</option>{"".join(f"<option>{d:02d}</option>" for d in range(1, 32))}</select><select name="dob_m" data-skip required aria-label="Month"><option value="">Month</option>{"".join(f"<option>{m}</option>" for m in ["January","February","March","April","May","June","July","August","September","October","November","December"])}</select><select name="dob_y" data-skip required aria-label="Year"><option value="">Year</option>{"".join(f"<option>{y}</option>" for y in range(2012, 1959, -1))}</select></div><input type="hidden" name="dob" data-label="Date of birth"></div></div>
-  <div class="row2"><div class="field"><label>Mobile number</label><input type="tel" name="mobile" data-label="Mobile number" pattern="[0-9+ ]{{10,15}}" required></div><div class="field"><label>Email</label><input type="email" name="email" data-label="Email" required></div></div>
-  <div class="row2"><div class="field"><label>Parent or guardian name</label><input name="guardian" data-label="Parent or guardian"></div><div class="field"><label>Place</label><input name="place" data-label="Place"></div></div>
+  <div class="row2 one"><div class="field"><label for="ap-mobile">Contact number</label><input id="ap-mobile" type="tel" name="mobile" data-label="Contact number" data-kind="mobile" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" required></div><div class="field"><label for="ap-email">Email ID</label><input id="ap-email" type="email" name="email" data-label="Email ID" autocomplete="email" placeholder="name@example.com" required></div></div>
+  <div class="row2 one"><div class="field"><label for="ap-aadhaar">Aadhaar card number</label><input id="ap-aadhaar" name="aadhaar" data-label="Aadhaar card number" data-kind="aadhaar" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="0000 0000 0000" required></div><div class="field"><label>Parent or guardian name</label><input name="guardian" data-label="Parent or guardian"></div></div>
+  <div class="field"><label>Place</label><input name="place" data-label="Place"></div>
  </div><div class="wnav"><span></span><button type="button" class="btn btn-primary" data-next>Continue {I["arrow"]}</button></div></div>
  <div class="wpanel"><div class="form">
   <div class="row2"><div class="field"><label>Qualifying examination</label><select name="qual" data-label="Qualifying examination" required><option value="">Select</option><option>SSLC / Class 10</option><option>Plus Two / VHSE</option><option>Diploma</option><option>Bachelor's degree</option><option>Working professional</option></select></div>
@@ -1242,7 +1243,7 @@ pay = phero("Pay your application fee", [("Admission", "/admissions"), ("Pay Fee
 <section class="sec"><div class="wrap paywrap">
 <form novalidate id="payform" class="card paycard" data-gateway="{PAY_URL}">
  <div class="form">
-  <div class="field"><label for="appno">Application number or registered mobile number</label><input id="appno" name="appno" required placeholder="Enter your application or mobile number"></div>
+  <div class="field"><label for="appno">Application code or registered mobile number</label><input id="appno" name="appno" data-kind="appcode" required autocomplete="off" placeholder="Code or mobile number"></div>
   <button type="button" id="pay-lookup" class="btn btn-ghost">Continue</button>
   <div id="pay-details" hidden>
    <h3>Payment summary</h3>
@@ -1283,7 +1284,7 @@ def legal(path, h1, title, meta, blocks):
     page(path, title, meta, body, enquiry=False)
 
 legal("privacy-policy", "Privacy policy", "Privacy Policy | Jai Bharath", "How Jai Bharath collects, uses and protects personal information.", "".join(f'<div class="pcard reveal"><span class="mono pn">0{i+1}</span><h3>{a}</h3><p>{b}</p></div>' for i, (a, b) in enumerate([
- ("What we collect", "Details you enter in forms, documents you upload and basic website usage data."),
+ ("What we collect", "Details you enter in forms, such as your name, contact number, email ID and Aadhaar card number, documents you upload and basic website usage data."),
  ("Why", "Enquiries, admission processing, payments, student services and communication."),
  ("Payments", "Card, UPI and banking details are processed by our payment gateway provider."),
  ("Sharing", "Only with universities, boards, authorities and service providers as needed, or where the law requires. We do not sell personal data."),

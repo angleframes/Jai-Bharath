@@ -1051,7 +1051,7 @@ ol{list-style:none}
    ========================================================= */
 .m-more,.m-all,.m-read{display:none}
 .tech-bg{overflow:clip}
-@media (min-width:1241px) and (max-width:1400px){.brand small{display:none}.nav>li>a,.nav>li>button{padding-left:.42rem;padding-right:.42rem;font-size:.84rem}}
+@media (min-width:1241px){.header-cta .btn-ghost,.brand small{display:none}.nav>li>a,.nav>li>button{padding-left:.42rem;padding-right:.42rem;font-size:.84rem}}
 .f-brand .tag{background:none;padding:0}
 @media (max-width:760px){
   .wrap{padding:0 18px}
@@ -1657,3 +1657,8 @@ aside.faq-side.tech-bg>div{position:relative;padding:28px 26px}
   .gtile>figcaption{position:static;display:block;padding:9px 11px 11px}
   .faq-side.has-photo>div{padding:16px 18px 18px}
 }
+
+/* ---------- Compulsory fields ---------- */
+.field:has([required])>label:not(.upload)::after{content:" *";color:var(--sky);font-weight:700}
+.req-note{font-size:.84rem;color:var(--muted);margin-bottom:1rem}
+@media (max-width:760px){.form .row2.one{grid-template-columns:minmax(0,1fr)}}

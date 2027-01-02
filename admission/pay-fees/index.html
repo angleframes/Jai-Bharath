@@ -12,7 +12,7 @@
 <link rel="icon" href="../../assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css?v=1798784942">
+<link rel="stylesheet" href="../../assets/css/style.css?v=1798867532">
 </head>
 <body>
 <div class="topbar"><div class="wrap">
@@ -32,7 +32,7 @@
 <section class="sec"><div class="wrap paywrap">
 <form novalidate id="payform" class="card paycard" data-gateway="">
  <div class="form">
-  <div class="field"><label for="appno">Application number or registered mobile number</label><input id="appno" name="appno" required placeholder="Enter your application or mobile number"></div>
+  <div class="field"><label for="appno">Application code or registered mobile number</label><input id="appno" name="appno" data-kind="appcode" required autocomplete="off" placeholder="Code or mobile number"></div>
   <button type="button" id="pay-lookup" class="btn btn-ghost">Continue</button>
   <div id="pay-details" hidden>
    <h3>Payment summary</h3>
@@ -101,6 +101,6 @@
 </form></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><i>✓</i><span></span></div>
 
-<script src="../../assets/js/main.js?v=1798784942"></script>
+<script src="../../assets/js/main.js?v=1798867532"></script>
 </body>
 </html>
