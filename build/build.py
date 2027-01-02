@@ -8,6 +8,7 @@ Output: one index.html per page, linked with relative paths so it works
 import copy, json, os, re, html, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from courses import COURSES, BY
+from placed import PLACED
 import content as C2
 import photo_map as PM
 from content import photo, SITE, COURSE, COMBO, GROUPS
@@ -301,7 +302,7 @@ def expand(path, body, new):
         out = h + top + rest + C2.bands(new.sections[lead_n:], label, path, start=lead_n + 1, first_alt=alt, faq_btns=ctas)
     elif path.startswith("institutions/"):   # the course boxes sit just before the questions
         k = next(i for i, x in enumerate(new.sections) if x[0].lower().startswith("frequently"))
-        out = h + alternate(C2.bands(new.sections[:k], label, path, faq_btns=ctas) + placement_details(path.endswith("management-studies")) + rest + C2.bands(new.sections[k:], label, path, start=k + 1, faq_btns=ctas))
+        out = h + alternate(C2.bands(new.sections[:k], label, path, faq_btns=ctas) + placement_details(path.endswith("management-studies"), path.split("/")[-1]) + rest + C2.bands(new.sections[k:], label, path, start=k + 1, faq_btns=ctas))
     else: out = h + rest + C2.bands(new.sections, label, path, first_alt=alt, faq_btns=ctas)
     if path == "contact":
         line = "Apply Now · How to Apply · All Courses · Scholarships · Pay Fees · Hostel and Transport · Placements"
@@ -313,11 +314,15 @@ FEE_NOTE = "Admission is subject to eligibility, seat availability and universit
 CAREER_NOTE = "Job roles are examples of pathways and are not a placement guarantee."
 
 # ================================================================== HOME
-EMPLOYERS_HOME = ["Aabasoft", "Spider Technosoft", "Neural Networks", "Meeker India Energies", "TATA 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation"]
+EMPLOYERS_HOME = ["Schneider Electric", "Tata Consultancy Services", "Infosys", "EY", "HCLTech", "ZF", "Ashok Leyland", "Apollo Tyres", "Tata Electronics", "ClaySys Technologies", "Royal Enfield", "Lenskart", "Reliance Retail", "Talrop", "Aabasoft", "Spider Technosoft", "Neural Networks", "Meeker India Energies", "TATA 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation"]
 # company logos: name -> (file, display name, white artwork that needs a navy tile)
 LOGOS = {"SAP": ("sap.svg", 0), "Cisco": ("cisco.svg", 0), "Automation Anywhere": ("automation-anywhere.svg", 0), "Microsoft": ("microsoft.svg", 0), "IBM": ("ibm.svg", 0), "C-APT": ("c-apt.webp", 0),
          "Aabasoft": ("aabasoft.svg", 1), "Tata 1mg Logistics": ("tata-1mg.png", 0), "TATA 1mg Logistics": ("tata-1mg.png", 0), "Bizpole Business Solutions": ("bizpole.png", 0),
          "Spider Technosoft": ("spider-technosoft.webp", 0), "Neural Networks": ("neural-networks.svg", 0), "Meeker India Energies": ("meeker.webp", 0),
+         "Schneider Electric": ("schneider-electric.svg", 0), "Tata Consultancy Services": ("tcs.webp", 0), "Infosys": ("infosys.svg", 0), "EY": ("ey.webp", 0), "HCLTech": ("hcltech.webp", 0),
+         "ZF": ("zf.svg", 0), "Ashok Leyland": ("ashok-leyland.svg", 0), "Apollo Tyres": ("apollo-tyres.webp", 0), "Tata Electronics": ("tata-electronics.svg", 1), "ClaySys Technologies": ("claysys.webp", 0),
+         "Royal Enfield": ("royal-enfield.svg", 0), "Lenskart": ("lenskart.svg", 0), "Reliance Retail": ("reliance-retail.webp", 0), "Aditya Birla Lifestyle Brands": ("aditya-birla-lifestyle.webp", 0),
+         "Talrop": ("talrop.webp", 0), "Aabasoft Technologies": ("aabasoft.svg", 1), "TATA 1mg": ("tata-1mg.png", 0),
          "Menzies Aviation": ("menzies.svg", 1), "Menzies Aviation Bangalore": ("menzies.svg", 1)}
 PARTNERS = ["SAP", "Cisco", "Automation Anywhere", "Microsoft", "IBM", "C-APT"]
 def logo_img(n): return f'<img src="/assets/img/logos/{LOGOS[n][0]}" alt="{esc(n)}" loading="lazy" decoding="async">'
@@ -742,6 +747,75 @@ def in_copy_order(slug, body):
         return tail - .5
     return sorted(body, key=lambda x: rank(x[0]))
 
+EMP = EMPLOYERS_HOME[:13] + ["Aditya Birla Lifestyle Brands"] + EMPLOYERS_HOME[13:]
+EMP_ALSO = ["Expertise (Riyadh, Saudi Arabia)", "Saranpric", "Belight Enterprises", "Fortune Morris Garages", "AI Data Creation", "Alturist", "Ishkan Aviation", "Vandhe Bharath Express", "CAFS"]
+TOP = [("Reliance Retail", "reliance-retail", [("Sreehari Sabu", "sreehari-sabu"), ("Alith Kumar D", "alith-kumar"), ("Mohammed Faris K.C", "mohammed-faris"), ("Nithin Krishna P.A", "nithin-krishna"), ("Hrithik K.V", "hrithik")]),
+       ("Tata Consultancy Services", "tcs", [("Sneha P.R", "sneha"), ("Anusree P.A", "anusree"), ("Sandra Nelson", "sandra-nelson")]),
+       ("EY", "ey", [("Vinayak", "vinayak"), ("Tiya Thomas Mani", "tiya-thomas-mani"), ("Sreelekshmi K.U", "sreelekshmi")]),
+       ("HCLTech", "hcltech", [("Bhadra Bhaskharan", "bhadra-shashidharan"), ("Anjusha P.C", "anjusha")]),
+       ("Aditya Birla Lifestyle Brands", "aditya-birla-lifestyle", [("Krishna Priya Rajeev", "krishna-priya-rajeev"), ("Mrudhula Mohan E", "mrudhula-mohan"), ("Anagha M", "anagha"), ("Sona T.G", "sona"), ("Jinsiya", "jinsiya"), ("Thejin Kannipoyil", "thejin-kannipoyil")])]
+BATCHES = [("MBA 2024–26 batch", [("Lenskart", "lenskart.svg", [("Anagha V.V", "anagha-vv"), ("Rizwana Seri", "rizwana-seri"), ("Krishnapriya", "krishnapriya"), ("Sreya C.K", "sreya-ck"), ("Raisal Martin", "raisal-martin"),
+       ("Anarsha V", "anarsha"), ("Anagha K.K", "anagha-kk"), ("Karishma K", "karishma")])]), ("MBA 2023–25 batch", TOP)]
+PACKAGE = {"Lenskart": "Package 3.5 LPA"}
+def face(n, f):
+    pic = f'<img src="/assets/img/placed/{f}.webp" alt="" width="240" height="240" loading="lazy" decoding="async">' if f else f'<i class="pini" aria-hidden="true">{"".join(x[0] for x in n.split()[:2])}</i>'
+    return f"<li>{pic}<b>{n}</b></li>"
+def pcard(co, w, tag="", cap=""):
+    """One employer with the students it selected; long lists open with a button."""
+    name = f'<span class="plogo{" on-navy" if LOGOS[co][1] else ""}">{logo_img(co)}</span>' if co in LOGOS else f'<span class="pname">{co}</span>'
+    cls = (" full" if len(w) > 3 else "") + (" eight" if len(w) == 8 else "") + (" many" if len(w) > 8 else "") + (" five" if len(w) in (9, 10) else "")
+    return f'<article class="pcard reveal{cls}"><h3 class="pco">{name}{f"<em>{tag}</em>" if tag else ""}</h3>{f"<p class=pcap>{cap}</p>" if cap else ""}<ul>{"".join(face(*x) for x in w)}</ul></article>'
+def count(w): return f"{len(w)} student{'s' if len(w) > 1 else ''}"
+MBA_CARDS = [(t, [pcard(co, w, PACKAGE.get(co) or count(w)) for co, _, w in cs]) for t, cs in BATCHES]
+SAME = {"BBA", "B.Sc Cyber Forensics", "B.Tech CSE", "B.Tech ECE and EEE", "Mechanical Engineering"}      # notes that only repeat the heading above
+def placed_cards(*keys, skip=()):
+    rows = sorted((g for g in PLACED if g[0] in keys), key=lambda g: len(g[3]) <= 3)      # wide cards first, so small ones fill the last row
+    return [pcard(co, w, count(w), "" if note in skip else note) for _, co, note, w in rows]
+def placed_block(title, cards): return f'<h3 class="batch reveal">{title}</h3><div class="placed">{"".join(cards)}</div>'
+MBA_BLOCKS = "".join(placed_block(t, c) for t, c in MBA_CARDS)
+# which students belong to which course page
+COURSE_PLACED = {"mba": "mba", "mba-ktu": "mba", "mba-mg-university": "mba", "bba": "bba", "bba-ktu": "bba", "bba-mg-university": "bba", "bsc-cyber-forensics": "cyber",
+    "btech-computer-science-engineering": "cse", "btech-electronics-communication-engineering": "ece-eee", "btech-electrical-electronics-engineering": "ece-eee",
+    "btech-mechanical-engineering": "mech", "diploma-mechanical-engineering": "mech dip", "diploma-electrical-electronics-engineering": "dip-eee dip", "diploma-automobile-engineering": "dip"}
+def course_placed(slug):
+    k = COURSE_PLACED[slug]
+    if k == "mba": return MBA_BLOCKS + PLACED_BTN
+    return f'<div class="placed">{"".join(placed_cards(*k.split()))}</div>' + PLACED_BTN
+PLACED_BTN = f'<div class="btn-row">{A("See All Placements", "/placements")}</div>'
+TOP_PLACED = f"""
+<section class="sec alt" id="top-placements"><div class="wrap">
+ {head("Jai Bharath School of Management Studies", "Our top placements")}
+ {MBA_BLOCKS}{placed_block("BBA", placed_cards("bba", skip=SAME))}
+</div></section>"""
+GROUPS = [("B.Tech Computer Science and Engineering", ["cse"]), ("B.Tech ECE and EEE", ["ece-eee"]), ("Mechanical Engineering", ["mech"]), ("Polytechnic Diploma", ["dip-eee", "dip"]),
+          ("BBA", ["bba"]), ("B.Sc Cyber Forensics", ["cyber"]), ("More placements across the group", ["all"])]
+ALL_PLACED = f"""
+<section class="sec alt" id="top-placements"><div class="wrap">
+ {head("Our placements", "Our students. Their companies.")}
+ <ul class="pstats reveal"><li><b>220+</b><span>students featured</span></li><li><b>30</b><span>employers</span></li><li><b>500+</b><span>placements in India and abroad</span></li></ul>
+ {MBA_BLOCKS}{"".join(placed_block(t, placed_cards(*k, skip=SAME)) for t, k in GROUPS)}
+ <p class="precruit reveal"><b>Also among our recruiters:</b> Tata, SBI, Honda (EVM), Maruti Suzuki and Incheon Kia.</p>
+</div></section>"""
+INST_PLACED = {"engineering": ["cse", "ece-eee", "mech"], "polytechnic": ["dip-eee", "dip"], "arts-and-science": ["cyber"]}
+def placement_details(full, inst=""):
+    """Placement block for the institution pages: each college shows its own students, the others the group's record."""
+    if full: return TOP_PLACED
+    if inst in INST_PLACED:
+        return f"""
+<section class="sec" id="placement-details"><div class="wrap">
+ {head("Placement details", "Where our students work")}
+ <div class="placed">{"".join(placed_cards(*INST_PLACED[inst]))}</div>
+ <div class="btn-row">{A("View All Placements", "/placements")}{ENQ("Talk to the Placement Cell")}</div>
+</div></section>"""
+    rows = "".join(f'<li><b class="mono">{len(w):02d}</b><div><h3>{co}</h3><p>{", ".join(n for n, _ in w)}</p><span>{t}{", " + PACKAGE[co].lower().replace("lpa", "LPA") if co in PACKAGE else ""}</span></div></li>' for t, cs in BATCHES for co, _, w in cs)
+    return f"""
+<section class="sec" id="placement-details"><div class="wrap">
+ <div class="hsplit reveal"><div><span class="eyebrow">Jai Bharath Group</span><h2>Placement details</h2></div><div><p>One placement cell supports students of every Jai Bharath institution, with 400+ placement associates and 250+ career mentors. Graduates have worked at {", ".join(EMP[:-1])} and {EMP[-1]}.</p></div></div>
+ <h3 class="batch reveal">Recent placements, School of Management Studies (MBA)</h3>
+ <ul class="plist reveal">{rows}</ul>
+ <div class="btn-row">{A("View All Placements", "/placements")}{ENQ("Talk to the Placement Cell")}</div>
+</div></section>"""
+
 def course_page(slug, new=None, c=None):
     """One layout for every course: 2027-28 copy where it exists, joined with the first-version details."""
     combo = COMBO.get(slug)
@@ -780,6 +854,7 @@ def course_page(slug, new=None, c=None):
             if "What the programme covers" in hs and old[0]: add("Overview and syllabus", old[0]); old = ("",) + old[1:]
     if old[0]: add("Overview and syllabus", more + old[0]); more = ""
     if old[1]: add("Why choose it, careers and higher study", old[1])
+    if slug in COURSE_PLACED: add("Where our students work", course_placed(slug))
     if slug in PATHWAYS: add("Choose your pathway", pathway_cards(PATHWAYS[slug]))
     rel = C2.combos_for(PARENT.get(slug, slug)) if not combo else []
     if rel: add("Add-on combinations", f'<div class="xgrid in">{"".join(combo_card(u, C2.addon_name(u)) for u in rel)}</div>')
@@ -869,35 +944,6 @@ page("scholarships", "Student Scholarships and Fee Support | Jai Bharath",
 _pl = SITE["placements"]
 PLACE_PARTNERS = partners_section(C2.render(next(b for h, b in _pl.sections if h == "Our Placement Partners")), "sec alt")
 _pl.sections = [x for x in _pl.sections if x[0] != "Our Placement Partners"]
-EMP = ["Aabasoft", "Spider Technosoft", "CAFS", "Neural Networks", "Meeker India Energies", "Tata 1mg Logistics", "Bizpole Business Solutions", "Menzies Aviation Bangalore", "Vandhebharath Express"]
-TOP = [("Reliance Retail", "reliance-retail", [("Sreehari Sabu", "sreehari-sabu"), ("Alith Kumar D", "alith-kumar"), ("Mohammed Faris K.C", "mohammed-faris"), ("Nithin Krishna P.A", "nithin-krishna"), ("Hrithik K.V", "hrithik")]),
-       ("Tata Consultancy Services", "tcs", [("Sneha P.R", "sneha"), ("Anusree P.A", "anusree"), ("Sandra Nelson", "sandra-nelson")]),
-       ("EY", "ey", [("Vinayak", "vinayak"), ("Tiya Thomas Mani", "tiya-thomas-mani"), ("Sreelekshmi K.U", "sreelekshmi")]),
-       ("HCLTech", "hcltech", [("Nithin Krishna P.A", "nithin-krishna"), ("Bhadra Shashidharan", "bhadra-shashidharan"), ("Anjusha P.C", "anjusha")]),
-       ("Aditya Birla Lifestyle Brands", "aditya-birla-lifestyle", [("Krishna Priya Rajeev", "krishna-priya-rajeev"), ("Mrudhula Mohan E", "mrudhula-mohan"), ("Anagha M", "anagha"), ("Sona T.G", "sona"), ("Jinsiya", "jinsiya"), ("Thejin Kannipoyil", "thejin-kannipoyil")])]
-BATCHES = [("MBA 2024–26 batch", [("Lenskart", "lenskart.svg", [("Anagha V.V", "anagha-vv"), ("Rizwana Seri", "rizwana-seri"), ("Krishnapriya", "krishnapriya"), ("Sreya C.K", "sreya-ck"), ("Raisal Martin", "raisal-martin"),
-       ("Anarsha V", "anarsha"), ("Anagha K.K", "anagha-kk"), ("Karishma K", "karishma")])]), ("MBA 2023–25 batch", TOP)]
-PACKAGE = {"Lenskart": "Package 3.5 LPA"}
-def pcard(co, lg, w):
-    name = f'<img src="/assets/img/logos/{lg if "." in lg else lg + ".webp"}" alt="{co}" loading="lazy" decoding="async">' if lg else f'<span class="pname">{co}</span>'
-    ppl = "".join(f'<li><img src="/assets/img/placed/{f}.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><b>{n}</b></li>' for n, f in w)
-    return f'<article class="pcard reveal{" full" if len(w) > 3 else ""}{" eight" if len(w) == 8 else ""}"><h3 class="pco">{name}{f"<em>{PACKAGE[co]}</em>" if co in PACKAGE else ""}</h3><ul>{ppl}</ul></article>'
-TOP_PLACED = f'''
-<section class="sec alt" id="top-placements"><div class="wrap">
- {head("Jai Bharath School of Management Studies", "Our top placements")}
- {"".join(f'<h3 class="batch reveal">{t}</h3><div class="placed">{"".join(pcard(*c) for c in cs)}</div>' for t, cs in BATCHES)}
-</div></section>'''
-def placement_details(full):
-    """Placement block for the institution pages: the MBA school shows its students, the others the group's record."""
-    if full: return TOP_PLACED
-    rows = "".join(f'<li><b class="mono">{len(w):02d}</b><div><h3>{co}</h3><p>{", ".join(n for n, _ in w)}</p><span>{t}{", " + PACKAGE[co].lower().replace("lpa", "LPA") if co in PACKAGE else ""}</span></div></li>' for t, cs in BATCHES for co, _, w in cs)
-    return f'''
-<section class="sec" id="placement-details"><div class="wrap">
- <div class="hsplit reveal"><div><span class="eyebrow">Jai Bharath Group</span><h2>Placement details</h2></div><div><p>One placement cell supports students of every Jai Bharath institution, with 400+ placement associates and 250+ career mentors. Graduates have worked at {", ".join(EMP[:-1])} and {EMP[-1]}.</p></div></div>
- <h3 class="batch reveal">Recent placements, School of Management Studies (MBA)</h3>
- <ul class="plist reveal">{rows}</ul>
- <div class="btn-row">{A("View All Placements", "/placements")}{ENQ("Talk to the Placement Cell")}</div>
-</div></section>'''
 plc = phero("Placements and career support", [("Placements", None)], lead="We connect learning with work. With 400+ placement associates, students get opportunities to meet employers and prepare for selection.",
             btns=ENQ("Recruit With Us", "primary") + ENQ("Talk to the Placement Cell", "light")) + f'''
 <section class="sec"><div class="wrap">
@@ -913,11 +959,11 @@ plc = phero("Placements and career support", [("Placements", None)], lead="We co
  </div>
  <div class="grid g4 mt-3">{"".join(f'<div class="card-dark reveal"><div class="ico">{I[ic]}</div><h3>{t}</h3></div>' for t, ic in [("E-Resume", "doc"), ("Job Fitment Analysis", "chart"), ("AI Internship Finder", "search"), ("AI Job Portal", "cpu")])}</div>
  <p class="mt-2 reveal">Digital career tools: E-Resume, Job Fitment Analysis, AI Internship Finder and AI Job Portal, with 250+ career mentors.</p>
-</div></section>{TOP_PLACED}
+</div></section>{ALL_PLACED}
 <section class="sec"><div class="wrap">
  {head("Alumni at work", "Where our graduates have worked")}
  <div class="reveal">{marquee(EMP)}</div>
- <p class="mt-1 reveal">{", ".join(EMP[:-1])} and {EMP[-1]}.</p>
+ <p class="mt-1 reveal">{", ".join(EMP + EMP_ALSO[:-1])} and {EMP_ALSO[-1]}.</p>
 </div></section>{PLACE_PARTNERS}
 <section class="sec"><div class="wrap split top">
  <div class="reveal"><span class="eyebrow">Career Enhancement Programme</span><h2 style="margin:.8rem 0 1rem">Fit, skill and readiness</h2><p>A job fitment analysis looks at cultural fit, individual abilities, emotional quotient and industry-related job suitability. Support also includes competency assessment and certification on completion, interview preparation, career and job mapping, job resources, E-Resume and guidance through the job search.</p>

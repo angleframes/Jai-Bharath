@@ -535,6 +535,18 @@
   $$('main .kgrid').filter(g => g.children.length > 5 && !g.closest('.course-main')).forEach(g => {
     g.classList.add('m-short'); more(g, 'Show all ' + g.children.length, 'm-short', false);
   });
+  /* long lists of placed students open with a button */
+  $$('.pcard.many').forEach(c => {
+    const ul = $('ul', c), n = ul.children.length, b = document.createElement('button');
+    const cap = () => phone.matches ? 9 : c.closest('.course-main') ? 12 : 16;
+    const draw = () => { const hide = n > cap(); b.hidden = !hide; c.classList.toggle('short', hide && !c._open); };
+    b.type = 'button'; b.className = 'btn btn-ghost btn-sm p-all'; b.textContent = `Show all ${n} students`; b.setAttribute('aria-expanded', 'false'); ul.after(b);
+    b.addEventListener('click', () => {
+      c._open = !c._open; b.textContent = c._open ? 'Show fewer' : `Show all ${n} students`; b.setAttribute('aria-expanded', c._open); draw();
+      if (!c._open) c.scrollIntoView({ block: 'nearest' });
+    });
+    phone.addEventListener('change', draw); draw();
+  });
   /* cards in one grid show the same number of text lines; the rest opens with Read more */
   const groups = [];
   function even(cells) {
